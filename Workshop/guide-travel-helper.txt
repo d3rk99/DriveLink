@@ -1,0 +1,119 @@
+[h1]Do you need the Travel Helper?[/h1]
+
+Only if your linked servers use [b]different client mods[/b]. If every server has the same mods in the same order, skip this guide: players travel without the helper.
+
+The helper needs a small file called [b]network.public.json[/b] that lists your servers and their mods. It does not come with the mod, because it is different for every network. The server owner makes it once and gives it to the players.
+
+[h1]Part 1 - Server owners: make the file[/h1]
+
+[b]The easy way (Hub 0.5.4 or newer)[/b]
+
+[olist]
+[*]Update the Hub and start all your servers.
+[*]On the Hub's Servers page, make sure each server has its public address filled in.
+[*]Go to "Travel Helper file for players". Each server should say Ready. If one does not, the page tells you why. Untick a server to leave it out.
+[*]Select Download network.public.json and send the file to your players.
+[/olist]
+
+Make a new file whenever you change a server's mods, address or ports.
+
+[b]By hand[/b]
+
+Copy this into a text editor, change it to match your servers, and save it as [b]network.public.json[/b].
+
+[code]
+{
+  "schema": 1,
+  "name": "My DriveLink network",
+  "destinations": [
+    {
+      "id": "chernarus",
+      "name": "My Server - Chernarus",
+      "host": "203.0.113.10",
+      "port": 2302,
+      "queryPort": 27016,
+      "world": "chernarusplus",
+      "zen": false,
+      "namalskIsland": false,
+      "namalskSurvival": false,
+      "modRefs": [
+        "workshop:1559212036",
+        "workshop:3824238331"
+      ]
+    },
+    {
+      "id": "livonia",
+      "name": "My Server - Livonia",
+      "host": "203.0.113.10",
+      "port": 2402,
+      "queryPort": 27017,
+      "world": "enoch",
+      "zen": false,
+      "namalskIsland": false,
+      "namalskSurvival": false,
+      "modRefs": [
+        "workshop:1559212036",
+        "workshop:1828439124",
+        "workshop:3824238331"
+      ]
+    }
+  ]
+}
+[/code]
+
+[list]
+[*][b]Add one block for each server[/b] in your network. You need at least two.
+[*][b]id[/b]: must be the same as "serverId" in that server's <profiles>\DriveLink\config.json.
+[*][b]host[/b]: the public IP or domain name players use to join. Leave out http:// and the port.
+[*][b]port[/b] and [b]queryPort[/b]: the game port and the Steam query port. The Hub's Servers page shows both.
+[*][b]world[/b]: the map name, such as chernarusplus, enoch (Livonia) or sakhal.
+[*][b]zen[/b]: true if that server runs Zen Immersive Login, otherwise false.
+[*][b]namalskIsland[/b] and [b]namalskSurvival[/b]: true if that server runs those mods, otherwise false.
+[*][b]modRefs[/b]: every client mod on that server, in the same order as its -mod= line, written as workshop:ID. The ID is the number at the end of the mod's Workshop link. Include DriveLink itself (3824238331). Leave out -servermod mods.
+[/list]
+
+Good to know:
+[list]
+[*]Every client mod must be on the Steam Workshop. Folder names such as @MyMod do not work.
+[*]Do not put a comma after the last item in a list. It is the most common mistake.
+[*]On the Hub's Servers page, leave Client switching on Automatic. Each server's Steam query port must be open to the Hub and to players.
+[/list]
+
+Give players the finished file, for example on Discord.
+
+[h1]Part 2 - Players: install the helper[/h1]
+
+[olist]
+[*]Subscribe to the mods of [b]every[/b] server in the network and let Steam finish downloading them. Setup checks them all.
+[*]Open the real DriveLink folder in your Steam library: [b]steamapps\workshop\content\221100\3824238331\Helper[/b]
+[*]Make a new folder there called [b]Networks[/b] and put network.public.json in it.
+[*]Run [b]DriveLink Setup.exe[/b] from that Helper folder. Do not copy it somewhere else.
+[*]Check the paths, enter your player name and leave the network on Public. Your servers should be listed in the window.
+[*]Tick the consent box and select Install and start.
+[/olist]
+
+[b]Do not open the folder through DayZ\!Workshop[/b], which is where the DayZ launcher may take you. Those folders are only links, and setup will refuse them.
+
+After that, start DayZ as usual. The helper waits in the tray and only acts when a trip needs different mods. If the server owner sends you a new file, replace the old one and run setup again.
+
+[h1]Error messages[/h1]
+
+[list]
+[*][b]Could not find network.public.json[/b] (or part of its path): the file is not in Helper\Networks. Windows may also have saved it as network.public.json.txt, so turn on file name extensions to check.
+[*][b]Linked update paths are not supported[/b]: you opened setup through DayZ\!Workshop or another linked folder. Use the steamapps path above.
+[*][b]Update source must be the DriveLink mod's Helper folder[/b]: setup was copied out of the mod. Run it from its own folder.
+[*][b]Required mods are missing or have not finished downloading[/b]: subscribe to the mods it lists and wait for Steam. Check that "Workshop 221100" in setup points to steamapps\workshop\content\221100.
+[*][b]Unresolved mod reference[/b]: a modRefs line is not written as workshop:ID.
+[*][b]Invalid array passed in, extra trailing ','[/b]: remove the comma after the last item in a list.
+[*][b]Unsupported network manifest[/b]: the "schema": 1 line is missing.
+[*][b]Replace example addresses and supply valid destination IDs[/b]: an id has spaces or symbols, or a host is empty.
+[*][b]Server is not in the installed network configuration[/b]: an id does not match the server's serverId, or you still have an old file. Get the new one and run setup again.
+[*][b]Destination/map/mod verification failed[/b]: port, world, zen, namalskIsland or namalskSurvival is wrong for that server.
+[*][b]The Hub has not supplied this route's client-mod policy[/b]: this one is for the server owner. Update the Hub, then check that its Servers page can read the client mods of both servers. If it says "Query unavailable", the query port is wrong or blocked.
+[/list]
+
+[h1]Still stuck?[/h1]
+
+Reply here with the exact error message, whether you are a player or a server owner, and your network.public.json if you made one (you can hide the IP). If setup finished but a trip fails, add tray-agent.log and helper.log from %LOCALAPPDATA%\DayZ\DriveLinkRestart.
+
+Thanks to Mike, who shared the first working example in the comments.

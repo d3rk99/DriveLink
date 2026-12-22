@@ -39,6 +39,8 @@ pub fn routes(h: Shared) -> Router<Shared> {
         .route("/admin/api/servers/{id}/helper-route", post(save_helper_route))
         .route("/admin/api/pending/{claim}/approve", post(approve))
         .route("/admin/api/pending/{claim}/dismiss", post(dismiss))
+        .route("/admin/api/helper-network", get(helper_network))
+        .route("/admin/api/helper-network/file", get(helper_network_file))
         .route("/admin/api/settings", post(save_settings))
         .route("/admin/api/firewall", get(firewall_state))
         .route("/admin/api/firewall/apply", post(firewall_apply))
@@ -223,6 +225,38 @@ async fn save_layout(State(h): State<Shared>, Path(server): Path<String>, body: 
         }
         .into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, format!("database: {e}")).into_response(),
+    }
+}
+
+// ---------------- the Travel Helper's network file (helper_network.rs) ----------------
+
+async fn helper_network(State(h): State<Shared>) -> Response {
+    let list: Vec<Value> = crate::mod_policy::helper_entries(&h)
+        .iter()
+        .map(|e| json!({"id": e.id, "name": e.name, "ready": e.destination.is_some(), "problems": e.problems, "warnings": e.warnings}))
+        .collect();
+    Json(json!({ "servers": list })).into_response()
+}
+
+#[derive(Deserialize)]
+struct HelperFileQuery {
+    /// comma separated server ids to put in the file; absent = all of them
+    servers: Option<String>,
+}
+
+async fn helper_network_file(State(h): State<Shared>, axum::extract::Query(q): axum::extract::Query<HelperFileQuery>) -> Response {
+    let mut entries = crate::mod_policy::helper_entries(&h);
+    if let Some(want) = &q.servers {
+        let ids: Vec<&str> = want.split(',').collect();
+        entries.retain(|e| ids.contains(&e.id.as_str()));
+    }
+    match crate::helper_network::file(&entries) {
+        Ok(f) => (
+            [(header::CONTENT_TYPE, "application/json"), (header::CONTENT_DISPOSITION, "attachment; filename=\"network.public.json\"")],
+            serde_json::to_string_pretty(&f).unwrap_or_default(),
+        )
+            .into_response(),
+        Err(e) => bad(e),
     }
 }
 

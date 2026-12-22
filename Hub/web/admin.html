@@ -62,6 +62,7 @@
   .leaflet-popup-content { margin:10px 12px; font-size:12px; line-height:1.5; min-width:220px; }
   .leaflet-container a.leaflet-popup-close-button { color:var(--dim); }
   .car-pop b { font-size:13px; } .car-pop table { margin-top:6px; } .car-pop td { padding:2px 6px 2px 0; font-size:12px; border:none; }
+button:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -701,6 +702,35 @@ function helperPolicyBox(server) {
   return `<div class="box"><h2>Client switching</h2><div class="hint">Requires DriveLink mod 0.4.9 or newer on each server and client. Automatic compares the servers' advertised client mod identities, builds and order through their Steam query ports. Map/DLC differences alone do not require a restart. No routes.json editing is needed. A missing report or mismatched shared mod build blocks travel with an explanation instead of asking players to install the helper. Use an override only after verifying the required client mods.</div>
     <table><tr><th>Destination</th><th>Policy</th><th>Result</th><th>Reason</th></tr>${rows}</table><div id="helperPolicyMsg" class="status"></div></div>`;
 }
+// network.public.json for the players' Travel Helper: which servers go in, and what still keeps one out of it
+let helperSkip = new Set();
+async function helperFileBox() {
+  const box = $("helperFile");
+  if (!box) return;
+  let list;
+  try { list = (await (await fetch("/admin/api/helper-network")).json()).servers; } catch (e) { box.textContent = "Can't reach the hub."; return; }
+  const draw = () => {
+    const picked = list.filter(s => !helperSkip.has(s.id));
+    const stuck = picked.filter(s => !s.ready);
+    const why = picked.length < 2 ? "Pick at least two servers." : stuck.length ? `Not ready: ${stuck.map(s => s.name).join(", ")}. Fix ${stuck.length > 1 ? "them" : "it"}, or untick ${stuck.length > 1 ? "them" : "it"} to leave ${stuck.length > 1 ? "them" : "it"} out.` : "";
+    box.innerHTML = `<table><tr><th>Include</th><th>Server</th><th>State</th></tr>${list.map(s => `<tr><td><input type="checkbox" style="width:auto" data-helper-in="${esc(s.id)}" aria-label="Include ${esc(s.name)}" ${helperSkip.has(s.id) ? "" : "checked"}></td><td>${esc(s.name)}</td>
+      <td>${s.ready ? `<span class="ok">Ready</span>` : s.problems.map(p => `<div class="warn">${esc(p)}</div>`).join("")}${s.warnings.map(w => `<div class="hint">${esc(w)}</div>`).join("")}</td></tr>`).join("")}</table>
+      <div class="btns"><button class="primary" id="helperGet" ${why ? "disabled" : ""}>Download network.public.json</button></div><div class="status ${why ? "warn" : ""}" id="helperFileMsg">${esc(why)}</div>`;
+    box.querySelectorAll("[data-helper-in]").forEach(x => x.onchange = () => { x.checked ? helperSkip.delete(x.dataset.helperIn) : helperSkip.add(x.dataset.helperIn); draw(); });
+    $("helperGet").onclick = async () => {
+      const m = $("helperFileMsg");
+      try {
+        const r = await fetch("/admin/api/helper-network/file?servers=" + encodeURIComponent(picked.map(s => s.id).join(",")));
+        if (!r.ok) throw new Error(await r.text());
+        const a = document.createElement("a"), url = URL.createObjectURL(await r.blob());
+        a.href = url; a.download = "network.public.json"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        m.textContent = "Downloaded. Send it to your players."; m.className = "status ok";
+      } catch (e) { m.textContent = e.message; m.className = "status badtxt"; }
+    };
+  };
+  draw();
+}
 function renderServers() {
   const b = $("pageBody");
   let h = `<h2 class="big">Servers</h2>`;
@@ -740,6 +770,9 @@ function renderServers() {
     h += `</table>`;
   }
   h += `<div class="btns"><button id="sAdd">+ Add a server by hand</button></div></div>`;
+  if (S.servers.length > 1) h += `<div class="box"><h2>Travel Helper file for players</h2>
+    <div class="hint">Only needed when your servers use different client mods. Players put this file in a folder called <b>Networks</b> inside DriveLink's <b>Helper</b> folder, then run DriveLink Setup.exe there. Make a new one whenever you change a server's mods, address or ports.</div>
+    <div id="helperFile" style="margin-top:8px"><span class="hint">Checking servers...</span></div></div>`;
   if (S.servers.length) {
     const home = S.hub.homeServer || "";
     h += `<div class="box"><h2>Starting server</h2>
@@ -748,6 +781,7 @@ function renderServers() {
       <div><button class="primary" id="sHomeSave">Save starting server</button></div></div><div class="status" id="sHomeMsg"></div></div>`;
   }
   b.innerHTML = h;
+  helperFileBox();
   b.querySelectorAll("[data-helper-target]").forEach(x => x.onchange = async () => {
     const id = editing.f.id, message = $("helperPolicyMsg");
     try {

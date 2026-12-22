@@ -1,15 +1,24 @@
 [b]DriveLink 0.5.2: your skills and reputation come with you[/b]
 [list]
 [*][b]New: Terje skills travel with you.[/b] If both servers run Terje-Skills, your experience, perk points, perks and read skill books come along.
-[*][b]New: Expansion reputation travels with you.[/b] If both servers run Expansion Hardline, your reputation comes along, and your standing with each faction if they also run Expansion AI.
+[*][b]New: Expansion reputation travels with you.[/b] If both servers run Expansion Hardline, your reputation comes along. With Expansion AI on both, so does your standing with each faction.
 [*][b]New: messages from the server owner.[/b] Owners can add their own text to a departure zone and an arrival point. You see it as a notification.
 [*][b]Fix:[/b] the ready-up panel no longer shows a false "Travel cancelled." message.
 [*][b]Fix:[/b] a player leaving no longer fills the server's script log with errors.
 [/list]
 [b]Server owners[/b]
 [list]
-[*]Update the mod on every server, and update the Hub to 0.5.3. The new Hub is needed for the messages, and for skills and reputation to follow a player who dies away from the starting server.
+[*]Update the mod on every server, and update the Hub to 0.5.3: https://github.com/d3rk99/DriveLink/releases
+[*]The new Hub is needed for the messages, and for skills and reputation to follow a player who dies away from the starting server.
 [*]Terje and Expansion are optional. What a player brings replaces what the target server had for them. To keep a server's own values, set noTerjeSkills or noExpansionReputation to 1 in its DriveLink config.json.
 [*]Not carried: Expansion personal storage level, Terje medicine and radiation state.
-[*]Not tested yet: skills and reputation for passengers in a vehicle, after a death on the road, and with Terje's start screen mod.
 [/list]
+[b]Please help test the Terje and Expansion support[/b]
+This part has only been tested on two local servers with one player: trips on foot, a car with only its driver, and a death away from the starting server. These have [b]not[/b] been tested:
+[list]
+[*]Passengers in a vehicle, and groups or convoys
+[*]Dying on the road between servers
+[*]Terje's start screen mod
+[*]Busy servers, or setups with many other Terje or Expansion add-ons
+[/list]
+If you run Terje or Expansion, I'm relying on you to tell me about anything weird. Back up your servers before updating, try a trip yourself first, and report problems in the comments. Please include which mods you run, what the player had before and after the trip, and the [DriveLink] lines from the script logs of both servers.

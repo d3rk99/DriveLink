@@ -1,133 +1,106 @@
-[h1]DriveLink — Your journey continues[/h1]
+[h1]DriveLink - Your journey continues[/h1]
 
-The edge of the map doesn’t have to be the end of the road.
+The edge of the map doesn't have to be the end of the road.
 
-DriveLink connects DayZ servers and maps into a shared travel network. Walk, drive, ride or sail between linked servers with your character, equipment, vehicle and crew.
-
-Server owners choose where players leave, where they arrive and what the journey costs. Connect neighboring regions, build routes between different maps or give your community a larger world to explore.
+DriveLink connects DayZ servers and maps into one travel network. Walk, drive, ride or sail between linked servers with your character, gear, vehicle and crew. Server owners choose where players leave, where they arrive and what the journey costs.
 
 [h1]Features[/h1]
 
 [list]
-[*]Travel between linked DayZ servers on foot or with supported vehicles.
-[*]Bring your character, carried equipment, vehicle and its contents.
-[*]Travel together in groups, vehicle crews and convoys.
-[*]Create departure zones and arrival points through the Hub’s web interface.
-[*]Configure travel distance, journey time, food, water, fuel use, vehicle wear and travel risks.
-[*]Choose Easy, Medium, Hard or Realism travel presets, or customize the settings.
+[*]Bring your character, everything you carry, your vehicle and its contents.
+[*]Travel alone, as a vehicle crew, or in groups and convoys.
+[*]Ready up together: see everyone's supplies and your chance of surviving before you go.
+[*]Play the road: a pixel art journey with events such as roadblocks, hordes, river crossings and blizzards. Your party votes, and what you carry opens choices.
+[*]Set distance, travel time, food, water, fuel, wear and risk, or pick Easy, Medium, Hard or Realism.
+[*]Optional starting server: whoever dies elsewhere begins their next life there.
+[*]Add your own message to any departure zone or arrival point.
+[*]12 languages, chosen by each player in the DriveLink travel guide (pause menu).
+[*]Run it all from the Hub's web page: servers, zones, routes and players in transit.
 [*]Optional vehicle economy keeps car counts fair across maps.
-[*]Watch a pixel art travel sequence while your journey takes place.
-[*]Terje skills and Expansion reputation travel with the player when both servers run those mods (optional).
-[*]Plays in all 12 DayZ languages, chosen by each player in the travel guide.
-[*]Manage connected servers, travel routes and characters in transit through DriveLink Hub.
-[*]Use the optional Travel Helper to restart DayZ automatically with the destination server’s required mods when a transfer needs a different mod set.
+[*]Optional Travel Helper restarts DayZ with the right mods when two servers use different ones.
 [/list]
 
-Travel requires participating servers to be connected to the same DriveLink Hub and configured by their administrators.
+[h1]Mod compatibility[/h1]
 
-[h1]Travel Helper — Different maps, different mods[/h1]
+Made for DayZ 1.30. No other mods are required. These are optional:
 
-Some destinations require mods that your current server does not use. DriveLink Travel Helper adds automatic client switching for these routes.
+[list]
+[*][b]Terje-Skills:[/b] experience, perk points, perks and read skill books travel with the player. Medicine and radiation state do not.
+[*][b]Expansion Hardline:[/b] reputation travels with the player, and faction reputation too with Expansion AI. Personal storage level does not.
+[*][b]Zen Immersive Login:[/b] its wake-up scene is skipped when a player arrives by DriveLink.
+[/list]
 
-When a transfer requires a different mod set, the helper closes DayZ and its vanilla launcher normally, displays the travel sequence, then asks Steam to launch DayZ with the destination server’s configured mods and connection details. Your normal DayZ display and profile settings are retained.
+Skills and reputation travel only when both servers run the mod, and replace what the target server had for that player. To opt a server out, set noTerjeSkills or noExpansionReputation to 1 in its config.json.
 
-Routes with matching mod sets continue to use ordinary DriveLink reconnection without a helper-driven client restart.
+[b]Terje and Expansion support is new and needs your feedback.[/b] Not tested yet: vehicle passengers, groups and convoys, deaths on the road, and Terje's start screen. If you run these mods, please report anything odd in the comments.
 
-[b]Required destination mods must already be downloaded.[/b] The helper does not download missing mods or load and unload mods inside a running DayZ client.
+Not every modded vehicle, item or server setup is guaranteed to work. Try yours before opening a route.
 
-[h1]Installation — Players[/h1]
+[h1]Installation - Players[/h1]
 
-Subscribe to DriveLink on the Steam Workshop and enable it in your DayZ launcher when joining a server that uses it.
+Subscribe and load DriveLink when joining a server that uses it. You do not need the Hub.
 
-Players do not need DriveLink Hub.
-
-[b]For travel that requires different mods, complete the bundled helper setup once:[/b]
-
-[olist]
-[*]Locate the DriveLink mod folder and open Helper\DriveLink Setup.exe.
-[*]If the vanilla launcher cannot open the mod folder, browse to your Steam library’s steamapps\workshop\content\221100 folder, then locate DriveLink’s Workshop folder and open Helper.
-[*]Check the detected DayZ, Steam and Workshop paths, and replace “Survivor (change me)” with your player name.
-[*]Public is selected by default. Choose Local only if the destination test servers run on your own PC. Review the displayed network and servers.
-[*]Windows startup is enabled by default. Read and accept the background-application disclosure, then select Install and start.
-[/olist]
-
-Your server administrator must provide the correct helper network configuration for their server network.
-
-After setup, launch DayZ normally. The helper starts with Windows and waits in the tray. No shortcut, service or administrator access is needed.
-
-If a transfer needs the helper and it is unavailable, DriveLink displays setup instructions before departure. Your character receives temporary damage protection during this setup wait. You can cancel the prompt and remain on the source server.
-
-Steam must be running and signed in. Restart and connection times depend on Steam, BattlEye, your hardware and the destination server.
-
-[h1]Removing the Travel Helper[/h1]
-
-Right-click the DriveLink tray icon and choose “Uninstall DriveLink Travel Helper…”, or open Windows Settings > Apps > Installed apps > DriveLink Travel Helper > Uninstall.
-
-Uninstall stops the agent and deletes its files and startup entry. DayZ settings and Workshop mods stay in place.
-
-“Exit for this Windows session” only stops it until you next sign in.
-
-[h1]Installation — DriveLink Hub[/h1]
-
-Setup Tutorial
-https://www.youtube.com/watch?v=vAcOJVjgk4A
-https://github.com/d3rk99/DriveLink/releases
-
-DriveLink Hub is a separate Windows application required by server owners. Run one Hub for your linked server network on a machine that every participating server can reach. It can run on one of your server machines.
+[b]Only for routes between servers with different mods,[/b] set up the Travel Helper once:
 
 [olist]
-[*]Download the DriveLink Hub release package and extract it into its own folder.
-[*]Start DriveLinkHub.exe. The first launch creates hub.json and generates a server key and web administration password.
-[*]On the Hub machine, open http://localhost:7290/admin in your browser.
-[*]Open the Setup page. Set the Hub address that your servers will connect to and configure the firewall rules for your network.
-[*]Copy the hubUrl and hubKey settings shown on the Setup page. You will use these on each DayZ server.
-[*]Keep the Hub running while your network is operating.
+[*]Download the destination server's mods. The helper does not download them.
+[*]Get network.public.json from your server's owner. In steamapps\workshop\content\221100\3824238331\Helper, make a folder called Networks and put the file in it.
+[*]Run DriveLink Setup.exe from that Helper folder. Do not open it through DayZ\!Workshop.
+[*]Check the detected paths and enter your player name. Keep Public selected unless the servers run on your own PC.
+[*]Read and accept the background app notice, then select Install and start.
 [/olist]
 
-The default ports are 7290 for HTTP and 7291 for HTTPS. Accessing the administration page from another machine requires the web administration password.
+It starts with Windows and waits in the tray. When a trip needs it, it closes DayZ and starts it again through Steam with the destination's mods. If it is missing, DriveLink tells you before you leave. [b]Server owners:[/b] the Hub (0.5.4 or newer) makes network.public.json for you on its Servers page. The Travel Helper guide in the Discussions tab explains every step and error message.
 
-Optional: run DriveLinkHub.exe install from an administrator terminal to install the Hub as a Windows service.
+To remove it, right-click the tray icon and choose Uninstall, or use Windows Settings > Apps.
 
-[b]Updating:[/b] stop the Hub, back up its folder and replace only DriveLinkHub.exe. A Hub started in an empty folder is a new network with new keys.
+[h1]Installation - DriveLink Hub[/h1]
 
-[h1]Installation — DayZ Servers[/h1]
+Setup tutorial: https://www.youtube.com/watch?v=vAcOJVjgk4A
+Download: https://github.com/d3rk99/DriveLink/releases
+
+The Hub is a separate Windows app for server owners. Run one per network, on a machine every server can reach.
 
 [olist]
-[*]Install the Workshop mod on every participating server and add its folder to the server’s -mod= list. Players must load the mod too.
-[*]Copy the included public .bikey files from the mod’s keys folder into your server’s keys folder.
-[*]Start the server once to generate <profiles>\DriveLink\config.json.
-[*]Enter the hubUrl and hubKey values from the Hub’s Setup page, then restart the server.
-[*]In the Hub’s Servers page, approve the server under “Asking to join” and verify its connection details.
-[*]Repeat for the other servers in your network.
-[*]Use the Hub’s Map page to create departure zones, choose destination servers and place arrival points. Configure your travel rules before opening the routes to players.
-[*]Leave Client switching on Automatic in the Hub’s server editor. The Hub compares each server’s mod list and uses the helper only where they differ, so the server’s Steam query port must be reachable from the Hub.
+[*]Extract the release into its own folder and start DriveLinkHub.exe. The first start creates hub.json, a server key and a web password.
+[*]On that machine, open http://localhost:7290/admin and go to Setup.
+[*]Set the Hub address and firewall rules, then copy hubUrl and hubKey for your DayZ servers.
+[*]Keep the Hub running. To install it as a Windows service, run DriveLinkHub.exe install as administrator.
 [/olist]
 
-Keep DriveLink Hub and the mod on every participating server updated together. Incompatible builds disable travel until the versions match.
+Ports: 7290 (HTTP) and 7291 (HTTPS).
+
+[b]Updating:[/b] from 0.5.1 the Hub can update itself (Setup > Hub updates). By hand: stop it, back up its folder and replace only DriveLinkHub.exe. Starting a Hub in an empty folder creates a new network with new keys.
+
+[h1]Installation - DayZ servers[/h1]
+
+[olist]
+[*]Add the mod to -mod= and copy the .bikey from its keys folder to your server's keys folder.
+[*]Start the server once to create <profiles>\DriveLink\config.json.
+[*]Enter hubUrl and hubKey, then restart.
+[*]On the Hub's Servers page, approve the server and check its address.
+[*]On the Map page, draw departure zones and arrival points, then set your travel rules.
+[*]Leave Client switching on Automatic. The Hub must be able to reach each server's Steam query port.
+[/olist]
+
+Update the Hub and the mod on every server together. Travel is turned off between incompatible versions.
 
 [h1]Vehicle economy (optional)[/h1]
 
-Without it, a car that drives away is replaced on its old map, so the network gains a car with every trip. Set carEconomy in <profiles>\DriveLink\config.json on every server:
+Normally a car that leaves is replaced on its old map, so the network gains cars. Set carEconomy in config.json on every server:
 
 [list]
 [*][b]"off"[/b] (default): vanilla spawns.
-[*][b]"track"[/b]: the Hub records travelled cars and shows them on its Map page (click a car for its home server and trips).
-[*][b]"veto"[/b]: tracking, plus a map does not refill the slots of its cars that are away. Only new economy spawns are removed, never player cars.
+[*][b]"track"[/b]: the Hub's Map page shows travelled cars.
+[*][b]"veto"[/b]: also stops a map from replacing its cars that are away. Player cars are never removed.
 [/list]
 
-[h1]Work in Progress — Public Testing[/h1]
+Tested with cars only, not yet with boats or motorbikes.
 
-DriveLink and its Travel Helper are under active development.
+[h1]Work in progress[/h1]
 
-Back up your server data before testing. Report problems with the relevant server, Hub and helper logs.
-
-Compatibility with every modded vehicle, scripted item or server configuration is not guaranteed.
-
-Vehicle economy is tested with cars only, not yet with boats or motorbikes.
+DriveLink is in public testing. Back up your servers first. When reporting a problem, include your mod list and the [DriveLink] lines from the script logs of both servers, plus hub.log.
 
 [h1]Credits[/h1]
 
-DriveLink by Derk.
-
-Travel sequence artwork includes MiniDayZ assets © Bohemia Interactive.
-DayZ © Bohemia Interactive.
+DriveLink by Derk. Travel artwork includes MiniDayZ assets (c) Bohemia Interactive

@@ -9,7 +9,7 @@ and can cost more than that.
 
 **Status: public test.** Back up your servers before trying it.
 
-Current source baseline: mod **0.5.2**, Hub **0.5.3**, Windows companion **0.4.8-rc3**. Both the game mod and
+Current source baseline: mod **0.5.2**, Hub **0.5.4**, Windows companion **0.4.8-rc3**. Both the game mod and
 Hub are maintained in this repository. Windows helper/agent/setup/updater source and build instructions are
 in [Companion](Companion/README.md); its release addon is [Addons/DriveLinkRestart](Addons/DriveLinkRestart).
 
@@ -83,6 +83,14 @@ of a shared mod require server mod versions to be synchronized.
 An administrator can choose **Keep client** or **Restart** for an individual destination in the Hub. Overrides
 are directional and bypass the automatic comparison; return to Automatic to remove one. Explicit legacy
 `routes.json` entries are a fallback for an older Hub, not the configuration method for an updated network.
+
+**The players' network file (Hub 0.5.4).** The helper needs `network.public.json`: your servers and their client mods.
+On the Hub's **Servers** page, **Travel Helper file for players** makes it. Every server in it must be online, have a
+known Steam query port and use client mods from the Workshop only. Fill in each server's public address first.
+Players put the file in `Helper\Networks` (they make that folder) inside
+`steamapps\workshop\content\221100\3824238331`, then run `DriveLink Setup.exe` from that `Helper` folder; opened
+through `DayZ\!Workshop` (links) setup refuses to run. Make a new file, and have players run setup again, whenever a
+server's mods, address or ports change.
 
 ### Staging area (Hub 0.5.2)
 

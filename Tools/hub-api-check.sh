@@ -197,6 +197,12 @@ expect "spots: report" "$(post /api/spots "$(req chernarus ",\"spots\":[{\"arriv
 curl -s -m 5 "$U/admin/api/state" > "$T/body"; has "spots: shown in state" 'blocked by a wall'
 has "travel: group settings in state" '"convoyMax":4'
 
+# the Travel Helper's network file: these test servers don't answer a Steam query, so it must say why and give no file
+curl -s -m 5 "$U/admin/api/helper-network" > "$T/body"; has "helper file: lists the servers" '"id":"livonia"'
+has "helper file: not ready without a mod report" '"ready":false'
+expect "helper file: refused while a server isn't ready" "$(curl -s -m 5 -o "$T/body" -w "%{http_code}" "$U/admin/api/helper-network/file")" 400
+expect "helper file: needs two servers" "$(curl -s -m 5 -o "$T/body" -w "%{http_code}" "$U/admin/api/helper-network/file?servers=nobody")" 400
+
 # HTTPS (self-signed, so -k)
 code=$(curl -s -k -m 5 -o "$T/body" -w "%{http_code}" --data-binary "$(req chernarus "")" https://127.0.0.1:17291/api/hello)
 expect "HTTPS hello (self-signed)" "$code" 200

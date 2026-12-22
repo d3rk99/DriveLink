@@ -14,6 +14,7 @@ mod cars;
 mod config;
 mod db;
 mod firewall;
+mod helper_network;
 mod layout;
 mod log;
 mod maps;

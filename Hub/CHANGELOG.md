@@ -1,3 +1,10 @@
+# DriveLink Hub 0.5.4
+
+- **Travel Helper file for players.** Servers page: the Hub makes `network.public.json`, the file players need for the
+  Travel Helper, from the addresses, ports, maps and client mods it knows. Before, server owners had to write it by
+  hand. The page shows what keeps a server out of the file; untick a server to leave it out.
+- The file never contains server passwords or the Hub key. No protocol change, no database change.
+
 # DriveLink Hub 0.5.3
 
 - Map page: every leaving zone and arrival point has an optional **Message to players** (one line, up to 200

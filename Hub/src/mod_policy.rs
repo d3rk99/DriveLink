@@ -131,6 +131,11 @@ pub fn report(h: &crate::api::Hub, s: &ServerEntry) -> Value {
     let all = h.client_mods.lock().unwrap();
     match current(&all, s) { Ok(mods) => json!({"known":true,"mods":mods}), Err(reason) => json!({"known":false,"reason":reason}) }
 }
+/// Every server's place in the Travel Helper's network file (helper_network.rs), in hub order.
+pub fn helper_entries(h: &crate::api::Hub) -> Vec<crate::helper_network::Entry> {
+    let cfg = h.cfg(); let all = h.client_mods.lock().unwrap();
+    cfg.servers.iter().map(|s| crate::helper_network::entry(s, current(&all, s))).collect()
+}
 pub async fn run(h: Shared) {
     let permits = std::sync::Arc::new(tokio::sync::Semaphore::new(16));
     let mut interval = tokio::time::interval(Duration::from_secs(30)); interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
