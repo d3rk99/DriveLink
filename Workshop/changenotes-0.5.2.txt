@@ -1,0 +1,15 @@
+[b]DriveLink 0.5.2: your skills and reputation come with you[/b]
+[list]
+[*][b]New: Terje skills travel with you.[/b] If both servers run Terje-Skills, your experience, perk points, perks and read skill books come along.
+[*][b]New: Expansion reputation travels with you.[/b] If both servers run Expansion Hardline, your reputation comes along, and your standing with each faction if they also run Expansion AI.
+[*][b]New: messages from the server owner.[/b] Owners can add their own text to a departure zone and an arrival point. You see it as a notification.
+[*][b]Fix:[/b] the ready-up panel no longer shows a false "Travel cancelled." message.
+[*][b]Fix:[/b] a player leaving no longer fills the server's script log with errors.
+[/list]
+[b]Server owners[/b]
+[list]
+[*]Update the mod on every server, and update the Hub to 0.5.3. The new Hub is needed for the messages, and for skills and reputation to follow a player who dies away from the starting server.
+[*]Terje and Expansion are optional. What a player brings replaces what the target server had for them. To keep a server's own values, set noTerjeSkills or noExpansionReputation to 1 in its DriveLink config.json.
+[*]Not carried: Expansion personal storage level, Terje medicine and radiation state.
+[*]Not tested yet: skills and reputation for passengers in a vehicle, after a death on the road, and with Terje's start screen mod.
+[/list]

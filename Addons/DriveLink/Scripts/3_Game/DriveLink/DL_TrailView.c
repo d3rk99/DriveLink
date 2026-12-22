@@ -101,7 +101,7 @@ class DL_TrailView
 		t.SetSize(w, h);
 		t.SetColor(color);
 		t.SetSort(5);
-		t.SetText(text);
+		t.SetText(DL_Lang.T(text));
 		return t;
 	}
 
@@ -131,11 +131,15 @@ class DL_TrailView
 	{
 		array<string> lines = new array<string>;
 		array<string> words = new array<string>;
-		text.Split(" ", words);
+		string shown = DL_Lang.T(text);              // cut the text as shown, in the player's language
+		chars = DL_Lang.LineChars(chars);
+		if (DL_Lang.IsCjk(DL_Lang.Current()))
+			return DL_Lang.CutCjk(shown, chars);
+		shown.Split(" ", words);
 		string line = "";
 		foreach (string w : words)
 		{
-			if (line != "" && line.Length() + 1 + w.Length() > chars)
+			if (line != "" && line.LengthUtf8() + 1 + w.LengthUtf8() > chars)
 			{
 				lines.Insert(line);
 				line = "";
@@ -298,7 +302,7 @@ class DL_TrailView
 				voted++;
 				string n = m_Card.names[i];
 				if (i == m_You)
-					n = "You";
+					n = DL_Lang.T("You");
 				if (i < t.locked.Count() && t.locked[i])
 				{
 					n += "*";
@@ -309,11 +313,11 @@ class DL_TrailView
 				who[row] = who[row] + n;
 			}
 			if (m_Timer && t.result == -9)
-				m_Timer.SetText(Math.Ceil(t.left).ToString() + " s");
+				m_Timer.SetText(DL_Lang.T(Math.Ceil(t.left).ToString() + " s"));
 		}
 		for (int k = 0; k < rows; k++)
 		{
-			m_RowVotes[k].SetText(who[k]);
+			m_RowVotes[k].SetText(who[k]);         // player names; "You" is translated above
 			int col = ARGB(255, 32, 36, 42);
 			int mineRow = m_Mine;
 			if (m_Mine == DL_TrailGame.TURN_BACK && m_HasBack)
@@ -337,8 +341,8 @@ class DL_TrailView
 		{
 			m_Decided = true;
 			if (m_Timer)
-				m_Timer.SetText("");
-			m_Status.SetText("");
+				m_Timer.SetText(DL_Lang.T(""));
+			m_Status.SetText(DL_Lang.T(""));
 			ShowOutcome(t.outcome);
 			return;
 		}
@@ -349,7 +353,7 @@ class DL_TrailView
 			st += ". You locked in.";
 		else if (m_You >= 0 && m_Mine == -1)
 			st += ". Click a choice (or press its number).";
-		m_Status.SetText(st);
+		m_Status.SetText(DL_Lang.T(st));
 	}
 
 	protected void ShowOutcome(string text)
@@ -424,7 +428,7 @@ class DL_TrailView
 		{
 			m_AloneArmed = 5;
 			if (m_AloneText)
-				m_AloneText.SetText("Sure? You go back on your own");
+				m_AloneText.SetText(DL_Lang.T("Sure? You go back on your own"));
 			return;
 		}
 		m_AloneArmed = 0;
@@ -438,7 +442,7 @@ class DL_TrailView
 		{
 			m_AloneArmed -= dt;
 			if (m_AloneArmed <= 0 && m_AloneText)
-				m_AloneText.SetText("[T] Turn back alone");
+				m_AloneText.SetText(DL_Lang.T("[T] Turn back alone"));
 		}
 		if (!m_Root || m_Decided || m_You < 0)
 			return;

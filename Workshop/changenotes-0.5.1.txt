@@ -1,0 +1,13 @@
+[b]DriveLink 0.5.1: now in 12 languages[/b]
+[list]
+[*][b]New: DriveLink now speaks your language.[/b] Everything DriveLink shows you can now appear in English, Czech, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Russian, Japanese, Simplified Chinese or Traditional Chinese. That covers the travel guide, notifications, the countdown and ready-up panel, the event cards and votes, the road film and the arrival screen.
+[*][b]How to pick a language:[/b] press Esc, open [i]DriveLink travel guide[/i] and click [i]Language[/i] at the top. [i]Auto[/i] (the default) follows DayZ's own language setting. Your choice is saved on your PC, and each player picks their own.
+[*][b]Fix:[/b] long lines on the ready-up panel, event cards and arrival screen now wrap instead of running off the edge.
+[/list]
+[b]Notes[/b]
+[list]
+[*]Chinese and Japanese only display when DayZ itself is set to that language, because the game loads its font by language. For the same reason, Russian, Czech and Polish are not offered while DayZ is set to Chinese or Japanese.
+[*]Names set by server owners (zones, servers) stay as written.
+[*]These translations are new. If something reads wrong in your language, tell us in the comments and we will fix it.
+[/list]
+Server owners: update the mod on every server. The Hub and your config files need no changes.

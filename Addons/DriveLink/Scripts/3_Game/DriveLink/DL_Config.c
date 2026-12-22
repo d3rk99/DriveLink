@@ -6,7 +6,7 @@ class DL_Const
     static const int RPC_STAGE_CONTROL = 4810010;
     static const int RPC_STAGE_ACK = 4810011;
     static const int RPC_STAGE_VISIBLE = 4810012;
-	static const string VERSION = "0.5";
+	static const string VERSION = "0.5.2";
 	// the hub <-> mod protocol (Hub/src/api.rs PROTOCOL): every hub call carries it; another one = travel off here
 	static const int PROTOCOL = 1;
 	static const string LOG_TAG = "[DriveLink] ";
@@ -59,6 +59,7 @@ class DL_Zone
 	string arrival;           // arrival point name on the target
 	float distanceKm;         // trip length: travel cost/time scale with it (0 = free, instant)
 	string viaBiome;          // the road film's look on the way (between this server's and the target's), "" = none
+	string message;           // the admin's own text, a notification to whoever comes into the zone, "" = none
 }
 
 // Travel cost + time for trips that START on this server (hub web app, Servers page, Travel). Costs are per 10 km of
@@ -147,6 +148,7 @@ class DL_ArrivalPoint
 	float boatYaw;
 	vector airPos;            // a plane arrives here in flight: x, height above the ground, z; "0 0 0" = above pos
 	float airYaw;
+	string message;           // the admin's own text, a notification to whoever arrives here, "" = none
 }
 
 class DL_Config
@@ -168,6 +170,9 @@ class DL_Config
 	// vehicle economy (Research/vehicle-economy.md): "off" | "track" (report travelled cars to the hub, log what it would
 	// veto) | "veto" (a car of ours away keeps its place: CE respawns that would replace it are deleted)
 	string carEconomy = "off";
+	// other mods' progress that travels with a player (DL_ModLink.c); 1 = this server keeps its own instead
+	bool noTerjeSkills;
+	bool noExpansionReputation;
 	ref DL_TravelRules travel = new DL_TravelRules(); // from the hub with the layout
 	ref DL_TrailConfig trail = new DL_TrailConfig();  // the interactive trail (this server's config.json)
 	// the staging area (hub Map page, with the layout): where travelling groups wait out of sight, leaving (the trip
@@ -253,6 +258,62 @@ class DL_Zone_Health
 	float health;
 }
 
+// One mod's own data about a player (DL_ModLink.c): a flat list of names with a number or a text.
+class DL_ModValue
+{
+	string k;
+	int n;
+	string t;
+}
+
+class DL_ModState
+{
+	string mod;
+	ref array<ref DL_ModValue> v = new array<ref DL_ModValue>;
+
+	void Put(string k, int n)
+	{
+		DL_ModValue x = new DL_ModValue();
+		x.k = k;
+		x.n = n;
+		v.Insert(x);
+	}
+
+	void PutText(string k, string t)
+	{
+		DL_ModValue x = new DL_ModValue();
+		x.k = k;
+		x.t = t;
+		v.Insert(x);
+	}
+
+	DL_ModValue Find(string k)
+	{
+		foreach (DL_ModValue x : v)
+		{
+			if (x && x.k == k)
+				return x;
+		}
+		return null;
+	}
+
+	int Num(string k)
+	{
+		DL_ModValue x = Find(k);
+		if (!x)
+			return 0;
+		return x.n;
+	}
+
+	string Text(string k)
+	{
+		DL_ModValue x = Find(k);
+		if (!x)
+			return "";
+		return x.t;
+	}
+}
+
 // Everything that travels with a player.
 class DL_PlayerData
 {
@@ -308,6 +369,7 @@ class DL_PlayerData
 	string journey;
 	bool diedOnRoad;
 	ref DL_Film film;         // the road film of the trip (DL_FilmData.c), played on the arrival screen
+	ref array<ref DL_ModState> mods = new array<ref DL_ModState>; // Terje skills, Expansion reputation (DL_ModLink.c)
 }
 
 // A car (M2). Parts (wheels, doors, battery, plugs, radiator...) are attachments and the trunk is cargo, so they are

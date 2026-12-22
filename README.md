@@ -9,7 +9,7 @@ and can cost more than that.
 
 **Status: public test.** Back up your servers before trying it.
 
-Current source baseline: mod **0.5**, Hub **0.5.2**, Windows companion **0.4.8-rc3**. Both the game mod and
+Current source baseline: mod **0.5.2**, Hub **0.5.3**, Windows companion **0.4.8-rc3**. Both the game mod and
 Hub are maintained in this repository. Windows helper/agent/setup/updater source and build instructions are
 in [Companion](Companion/README.md); its release addon is [Addons/DriveLinkRestart](Addons/DriveLinkRestart).
 
@@ -20,7 +20,8 @@ in [Companion](Companion/README.md); its release addon is [Addons/DriveLinkResta
 | **@DriveLink** (mod) | every DayZ server in the network, and every player's game (Workshop) | Leaving zones, packing a character (gear, health, stomach, car) for the trip, building it on arrival, the road film on the arrival screen |
 | **DriveLink Hub** | one PC that every DayZ server can reach (one of the server machines is fine) | Holds characters while they travel, so a character is only ever on one server; the web app where you set everything up |
 
-DayZ 1.30. No other mods are needed.
+DayZ 1.30. No other mods are needed. If two linked servers both run Terje-Skills or Expansion Hardline, players keep
+their skills / reputation when they travel between them.
 
 ## Install
 
@@ -52,6 +53,7 @@ Ports: **7290** (HTTP) and **7291** (HTTPS, self-signed unless you set `tlsCert`
 4. On the **Map** page, pick the server and draw:
    - **Leaving zones**: where players leave, which server they go to, which arrival point there, and the trip's
      distance in km (0 = free and instant). Zones can be circles or squares / strips (a whole map border).
+     Zones and arrival points can each have a message of yours, shown to players as a notification.
    - **Arrival points**: where players come out, facing which way. A car that comes along stands at its car spot
      (convoys line up behind it); a boat goes on the nearest free water, or a boat spot you pin.
    - **Travelled cars** (servers with `carEconomy` "track" or "veto"): every car that has travelled, where its server
@@ -113,6 +115,12 @@ With `trail.filmMode` `"interactive"` (the default) a trip plays on the server i
 Players find a **DriveLink travel guide** in the pause menu (under Options) and on the ready-up table: how trips
 work and what to bring.
 
+**Language** (client setting, each player's own): the guide's **Language** button picks DriveLink's language: Auto
+(follows DayZ's language) or any of DayZ's own languages (English, Čeština, Deutsch, Español, Français, Italiano,
+Polski, Português do Brasil, Русский, 日本語, 简体中文, 繁體中文). DayZ only has Chinese/Japanese letters while DayZ itself
+is set to one of those, and no Cyrillic/Czech/Polish ones then, so the list offers only what the game can show. Servers and the hub keep sending English; each player's
+game shows it in their language. Card texts a server owner changes in cards.json stay as written.
+
 Settings (config.json, section `trail`, written on first start): `filmMode` (`interactive` | `watch` | `off`),
 `readySeconds`, `voteSeconds`, `maxChoices`, `instantRiskPerHour`. Cards: `<profiles>\DriveLink\cards.json`
 (written on first use; `"off": true` turns one off).
@@ -161,6 +169,7 @@ new players start where they join.
 | `arrivalProtectSeconds` | No damage right after arriving |
 | `crewWaitSeconds` | How long an arriving car waits for its crew on the black screen |
 | `parkingSpot` | Where a car that left is kept until its seats are empty (somewhere players can't reach); `0 0 0` = off |
+| `noTerjeSkills`, `noExpansionReputation` | 1 = Terje skills / Expansion reputation don't travel to or from this server; it keeps its own (0 = they travel) |
 
 Zones, arrival points and travel rules come from the hub and are rewritten in config.json; edit them on the hub.
 

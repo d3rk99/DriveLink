@@ -17,6 +17,8 @@ Server owners choose where players leave, where they arrive and what the journey
 [*]Choose Easy, Medium, Hard or Realism travel presets, or customize the settings.
 [*]Optional vehicle economy keeps car counts fair across maps.
 [*]Watch a pixel art travel sequence while your journey takes place.
+[*]Terje skills and Expansion reputation travel with the player when both servers run those mods (optional).
+[*]Plays in all 12 DayZ languages, chosen by each player in the travel guide.
 [*]Manage connected servers, travel routes and characters in transit through DriveLink Hub.
 [*]Use the optional Travel Helper to restart DayZ automatically with the destination server’s required mods when a transfer needs a different mod set.
 [/list]

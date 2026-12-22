@@ -65,9 +65,9 @@ modded class MissionMainMenu
 		}
 		int left = m_DL_Road.Left();
 		if (left > 0)
-			m_DL_RoadText.SetText("On the road to " + m_DL_Road.target + ": about " + DL_TravelCost.Duration(left) + " left");
+			m_DL_RoadText.SetText(DL_Lang.T("On the road to " + m_DL_Road.target + ": about " + DL_TravelCost.Duration(left) + " left"));
 		else
-			m_DL_RoadText.SetText("You have arrived: join " + m_DL_Road.target);
+			m_DL_RoadText.SetText(DL_Lang.T("You have arrived: join " + m_DL_Road.target));
 		DL_FitRoadText();
 	}
 
@@ -141,7 +141,7 @@ modded class MissionMainMenu
 		t.SetPos(0, y);
 		t.SetSize(w, h);
 		t.SetColor(color);
-		t.SetText(text);
+		t.SetText(DL_Lang.T(text));
 		t.SetOutline(1, ARGB(255, 0, 0, 0));
 	}
 

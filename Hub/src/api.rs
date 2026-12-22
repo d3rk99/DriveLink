@@ -107,6 +107,7 @@ pub fn routes(h: Shared) -> Router {
         .route("/api/arrive", post(arrive))
         .route("/api/confirm", post(confirm))
         .route("/api/died", post(died))
+        .route("/api/modsdone", post(mods_done))
         .route("/api/payload", post(payload))
         .route("/api/fail", post(fail))
         .route("/api/layout", post(layout))
@@ -551,6 +552,8 @@ async fn depart(State(h): State<Shared>, ConnectInfo(a): Addr, Query(q): Q, body
                 params![token, r.steam_id, from, r.to, r.arrival, payload, travel, party, role],
             )
         })
+        // he leaves with his progress: what an earlier death left waiting is out of date
+        .and_then(|_| tx.execute("DELETE FROM death_mods WHERE steam_id=?1", params![r.steam_id]))
         .and_then(|_| set_owner(&tx, &r.steam_id, None));
     if let Err(e) = res {
         return db_error(e);
@@ -689,11 +692,48 @@ async fn arrive(State(h): State<Shared>, ConnectInfo(a): Addr, Query(q): Q, body
     if let Err(e) = tx.commit() {
         return db_error(e);
     }
+    // he died on another server: his other mods' progress from there (skills, reputation), until /api/modsdone
+    let left: Option<(String, String)> = db
+        .query_row("SELECT token,mods FROM death_mods WHERE steam_id=?1 AND to_server=?2", params![r.steam_id, here], |row| Ok((row.get(0)?, row.get(1)?)))
+        .optional()
+        .unwrap_or(None);
+    if let Some((token, mods)) = left {
+        crate::logf!("arrive {} on {here}: normal login, owner set; takes {} bytes of mod progress from his last life", r.steam_id, mods.len());
+        let mods: Value = serde_json::from_str(&mods).unwrap_or(Value::Null);
+        return reply(StatusCode::OK, json!({"ok": true, "action": "normal", "mods": mods, "modsToken": token}));
+    }
     crate::logf!("arrive {} on {here}: normal login, owner set", r.steam_id);
     reply(StatusCode::OK, json!({"ok": true, "action": "normal"}))
 }
 
-// POST /api/died  {steamId}  he died on this server. With a starting server set (Servers page) and this being
+/// DL_DiedReq: who died, and the progress in other mods (DL_ModLink.c) that outlives the character
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct DiedReq {
+    steam_id: String,
+    mods: Value,
+}
+
+const MODS_MAX: usize = 256 << 10; // Terje's skills are ~5 kB
+
+// POST /api/modsdone  {steamId, token}  the starting server put the progress on him: don't offer it again
+async fn mods_done(State(h): State<Shared>, ConnectInfo(a): Addr, Query(q): Q, body: Bytes) -> Response {
+    let here = match check(&h, "/api/modsdone", &a, &q, &body) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let r: SteamReq = match parse("/api/modsdone", &body) {
+        Ok(r) => r,
+        Err(e) => return e,
+    };
+    let db = h.db.lock().unwrap();
+    match db.execute("DELETE FROM death_mods WHERE steam_id=?1 AND to_server=?2 AND token=?3", params![r.steam_id, here, r.token]) {
+        Ok(_) => reply(StatusCode::OK, json!({"ok": true})),
+        Err(e) => db_error(e),
+    }
+}
+
+// POST /api/died  {steamId, mods}  he died on this server. With a starting server set (Servers page) and this being
 // another one, his next life starts there: he is handed to it (the respawn here, or his next login anywhere, is
 // sent there; it has no living character for him, so the game spawns him fresh on the coast).
 async fn died(State(h): State<Shared>, ConnectInfo(a): Addr, Query(q): Q, body: Bytes) -> Response {
@@ -701,7 +741,7 @@ async fn died(State(h): State<Shared>, ConnectInfo(a): Addr, Query(q): Q, body: 
         Ok(s) => s,
         Err(r) => return r,
     };
-    let r: SteamReq = match parse("/api/died", &body) {
+    let r: DiedReq = match parse("/api/died", &body) {
         Ok(r) => r,
         Err(e) => return e,
     };
@@ -720,6 +760,18 @@ async fn died(State(h): State<Shared>, ConnectInfo(a): Addr, Query(q): Q, body: 
     };
     if let Err(e) = set_owner(&tx, &r.steam_id, Some(&home)) {
         return db_error(e);
+    }
+    let mods = match &r.mods {
+        Value::Array(m) if !m.is_empty() => r.mods.to_string(),
+        _ => String::new(), // no such mods, or an older DriveLink
+    };
+    if !mods.is_empty() && mods.len() <= MODS_MAX {
+        if let Err(e) = tx.execute(
+            "INSERT OR REPLACE INTO death_mods(steam_id,to_server,token,mods,created_at) VALUES(?1,?2,?3,?4,CURRENT_TIMESTAMP)",
+            params![r.steam_id, home, crate::config::random_key(), mods],
+        ) {
+            return db_error(e);
+        }
     }
     if let Err(e) = tx.commit() {
         return db_error(e);

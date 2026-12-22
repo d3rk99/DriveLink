@@ -1,3 +1,13 @@
+# DriveLink Hub 0.5.3
+
+- Map page: every leaving zone and arrival point has an optional **Message to players** (one line, up to 200
+  characters). The server shows it as a notification to whoever comes into the zone / arrives there.
+- Sent to the servers with the layout (`"message"` on zones and arrivals). Needs a DriveLink mod build that knows it;
+  older mods ignore it. No protocol change.
+- **Skills and reputation after a death.** A player who dies away from the starting server takes his Terje skills and
+  Expansion reputation there: `/api/died` stores them, his next login there gets them, `/api/modsdone` clears them.
+  Database migration 010 (new table `death_mods`).
+
 # DriveLink Hub 0.5.2
 
 ## Staging area

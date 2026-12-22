@@ -65,6 +65,12 @@ class DL_Guide
 	protected ButtonWidget m_Prev;
 	protected ButtonWidget m_Next;
 	protected ButtonWidget m_Close;
+	protected ButtonWidget m_Lang;              // the language setting (DL_Lang): opens the list of languages
+	protected Widget m_LangList;                // that list, while it is open
+	protected ref array<ButtonWidget> m_LangItems = new array<ButtonWidget>;
+	protected ref array<string> m_LangModes = new array<string>;
+	protected Widget m_Parent;
+	protected int m_Sort;
 	protected ref array<ButtonWidget> m_Tabs = new array<ButtonWidget>;
 	protected ref array<ref DL_Sprite> m_Icons = new array<ref DL_Sprite>;
 	// the atlas' cells in order (Tools/guide_icons.py ITEMS), 8 to a row of 128 x 128
@@ -111,6 +117,9 @@ class DL_Guide
 	void Open(Widget parent, int sort)
 	{
 		Close();
+		DL_Lang.Refresh();                       // "auto" follows DayZ's language if the player changed it
+		m_Parent = parent;
+		m_Sort = sort;
 		int sw;
 		int sh;
 		GetScreenSize(sw, sh);
@@ -128,6 +137,7 @@ class DL_Guide
 		float rh = sh * 0.024;
 		Text(m_Root, m_X + rh, m_Y + rh * 0.6, m_W * 0.6, rh * 1.2, "DRIVELINK TRAVEL GUIDE", Gold(), 0);
 		m_Close = Button(m_Root, m_X + m_W - rh * 5.2, m_Y + rh * 0.5, rh * 4.6, rh * 1.4, "Close", ARGB(255, 70, 76, 86));
+		m_Lang = Button(m_Root, m_X + m_W - rh * 21.2, m_Y + rh * 0.5, rh * 15.6, rh * 1.4, "Language: " + DL_Lang.ModeName(DL_Lang.Mode()), ARGB(255, 46, 62, 84));
 		// the pages on the left
 		m_Tabs.Clear();
 		float ty = m_Y + rh * 2.6;
@@ -149,6 +159,8 @@ class DL_Guide
 			m_Root.Unlink();
 		m_Root = null;
 		m_Content = null;
+		m_LangList = null;
+		m_LangItems.Clear();
 		m_Tabs.Clear();
 	}
 
@@ -161,11 +173,29 @@ class DL_Guide
 	{
 		if (!m_Root)
 			return false;
+		if (m_LangList && w != m_Lang && m_LangItems.Find(ButtonWidget.Cast(w)) < 0)
+			CloseLangList();                     // a click anywhere else closes the language list
 		if (w == m_Close)
 		{
 			Close();
 			return true;
 		}
+		if (w == m_Lang)
+		{
+			if (m_LangList)
+				CloseLangList();
+			else
+				OpenLangList();
+			return true;
+		}
+		int li = m_LangItems.Find(ButtonWidget.Cast(w));
+		if (li >= 0)
+		{
+			DL_Lang.SetMode(m_LangModes[li]);
+			Open(m_Parent, m_Sort);              // drawn again in the new language, on the same page
+			return true;
+		}
+
 		if (w == m_Prev && m_Page > 0)
 		{
 			ShowPage(m_Page - 1);
@@ -183,6 +213,44 @@ class DL_Guide
 			return true;
 		}
 		return false;
+	}
+
+	// the language list under the Language button: Auto, then each language in its own name
+	protected void OpenLangList()
+	{
+		CloseLangList();
+		float rh = m_Sh * 0.024;
+		float w = rh * 15.6;
+		float x = m_X + m_W - rh * 21.2;
+		float y = m_Y + rh * 2.0;
+		float ih = rh * 1.3;
+		int flags = WidgetFlags.VISIBLE | WidgetFlags.EXACTPOS | WidgetFlags.EXACTSIZE;
+		m_LangList = g_Game.GetWorkspace().CreateWidget(FrameWidgetTypeID, 0, 0, m_Sw, m_Sh, flags, ARGB(255, 255, 255, 255), 60, m_Root);
+		m_LangModes.Clear();
+		m_LangModes.Insert(DL_Lang.MODE_AUTO);
+		foreach (string code : DL_Lang.CODES)
+		{
+			if (DL_Lang.Usable(code))           // only what DayZ's current font can draw
+				m_LangModes.Insert(code);
+		}
+		Box(m_LangList, x - rh * 0.2, y - rh * 0.2, w + rh * 0.4, m_LangModes.Count() * (ih + rh * 0.15) + rh * 0.25, ARGB(250, 12, 14, 17), 1, true);
+		string mode = DL_Lang.Mode();
+		for (int i = 0; i < m_LangModes.Count(); i++)
+		{
+			int col = ARGB(255, 34, 39, 46);
+			if (m_LangModes[i] == mode)
+				col = ARGB(255, 60, 100, 60);
+			m_LangItems.Insert(Button(m_LangList, x, y, w, ih, DL_Lang.ModeName(m_LangModes[i]), col));
+			y += ih + rh * 0.15;
+		}
+	}
+
+	protected void CloseLangList()
+	{
+		if (m_LangList)
+			m_LangList.Unlink();
+		m_LangList = null;
+		m_LangItems.Clear();
 	}
 
 	protected void ClearItems()
@@ -292,7 +360,7 @@ class DL_Guide
 		t.SetSize(w, h);
 		t.SetColor(color);
 		t.SetSort(12);
-		t.SetText(text);
+		t.SetText(DL_Lang.T(text));
 		return t;
 	}
 
@@ -313,7 +381,7 @@ class DL_Guide
 			para.Split("\n", lines);
 			int count = 0;
 			foreach (string ln : lines)
-				count += Math.Max(1, Math.Ceil(ln.Length() * charW / w));
+				count += Math.Max(1, Math.Ceil(ln.LengthUtf8() * charW / w));
 			float ph = (count + 0.4) * lineH;
 			if (pi == paras.Count() - 1)
 				ph = Math.Max(ph, bottom - y);       // the last one may use all the room left
@@ -325,7 +393,7 @@ class DL_Guide
 			t.SetColor(color);
 			t.SetSort(12);
 			t.SetTextExactSize(Math.Round(size));
-			t.SetText(para);
+			t.SetText(DL_Lang.T(para));
 			y += ph + size * 0.7;
 		}
 	}
@@ -423,7 +491,12 @@ modded class InGameMenu
 		{
 			m_DLGuideButton = g_Game.GetWorkspace().CreateWidgets("DriveLink/gui/layouts/dl_guide_button.layout");
 			if (m_DLGuideButton)
+			{
 				top.AddChildAfter(m_DLGuideButton, m_OptionsButton);
+				TextWidget label = TextWidget.Cast(m_DLGuideButton.FindAnyWidget("dlguidebtn_label"));
+				if (label)
+					label.SetText(DL_Lang.T("DriveLink travel guide"));
+			}
 		}
 		return root;
 	}

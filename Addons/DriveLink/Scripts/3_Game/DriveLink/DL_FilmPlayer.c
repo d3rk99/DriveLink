@@ -1111,18 +1111,18 @@ class DL_FilmPlayer
 		if (m_Convoy)
 			band = winH * 0.058;
 		DL_FilmSpike.Image(m_Root, DL_FilmSpike.PLAIN, ARGB(150, 0, 0, 0), SORT_TEXT, 0, winH - band, winW, band);
-		m_Caption = TextWidget.Cast(ws.CreateWidget(TextWidgetTypeID, 0, winH - band * 0.93, winW, band * 0.87, flags, ARGB(255, 240, 225, 190), SORT_TEXT + 1, m_Root));
+		m_Caption = DL_Lang.NewText(m_Root, 0, winH - band * 0.93, winW, band * 0.87, flags, ARGB(255, 240, 225, 190), SORT_TEXT + 1);
 		// how to skip, top of the window: everyone must vote on a trip, Space alone for the F9 demo
 		m_SkipText = null;
 		if (m_Film.skip != "none" && m_Film.skip != "trail")
 		{
 			float sh2 = winH * 0.045;
 			DL_FilmSpike.Image(m_Root, DL_FilmSpike.PLAIN, ARGB(120, 0, 0, 0), SORT_TEXT, 0, 0, winW, sh2 * 1.2);
-			m_SkipText = TextWidget.Cast(ws.CreateWidget(TextWidgetTypeID, 0, sh2 * 0.1, winW, sh2, flags, ARGB(255, 200, 200, 200), SORT_TEXT + 1, m_Root));
+			m_SkipText = DL_Lang.NewText(m_Root, 0, sh2 * 0.1, winW, sh2, flags, ARGB(255, 200, 200, 200), SORT_TEXT + 1);
 			if (m_Film.skip == "vote")
-				m_SkipText.SetText("Space: vote to skip (everyone has to)");
+				m_SkipText.SetText(DL_Lang.T("Space: vote to skip (everyone has to)"));
 			else
-				m_SkipText.SetText("Space: skip");
+				m_SkipText.SetText(DL_Lang.T("Space: skip"));
 		}
 		// a few props from the start, so the road isn't empty
 		m_NextProp = 0;
@@ -1532,8 +1532,7 @@ class DL_FilmPlayer
 
 	protected void Caption(string t)
 	{
-		if (m_Caption)
-			m_Caption.SetText(t);
+		DL_Lang.SetFitted(m_Caption, t);
 	}
 
 	protected array<DL_FilmPerson> Alive()
@@ -4813,7 +4812,7 @@ class DL_FilmPlayer
 					m_Voted = true;
 					m_VoteOut = true;
 					if (m_SkipText)
-						m_SkipText.SetText("You voted to skip - waiting for the others");
+						m_SkipText.SetText(DL_Lang.T("You voted to skip - waiting for the others"));
 					DL_Log.Detail("road film: voted to skip");
 				}
 			}
@@ -5135,7 +5134,7 @@ class DL_FilmPlayer
 		string mine = "";
 		if (m_Voted)
 			mine = "You voted. ";
-		m_SkipText.SetText(mine + "Skip: " + votes.ToString() + " of " + total.ToString() + " - everyone has to press Space");
+		m_SkipText.SetText(DL_Lang.T(mine + "Skip: " + votes.ToString() + " of " + total.ToString() + " - everyone has to press Space"));
 	}
 
 	protected int PickProp(string biome)

@@ -101,6 +101,8 @@ pub fn clean_zones(v: &Value) -> Value {
                     "distanceKm": z.get("distanceKm").and_then(Value::as_f64).filter(|d| d.is_finite()).unwrap_or(0.0).clamp(0.0, 100000.0),
                     // the road film's middle stretch (forest | field | desert | snow), "" = none
                     "viaBiome": z.get("viaBiome").and_then(Value::as_str).filter(|b| ["forest", "field", "desert", "snow"].contains(b)).unwrap_or(""),
+                    // the admin's own notification to whoever comes into the zone, "" = none
+                    "message": message(z),
                 })
             })
             .collect(),
@@ -131,14 +133,46 @@ pub fn clean_arrivals(v: &Value) -> Value {
                     "stagingBoatYaw": a.get("stagingBoatYaw").and_then(Value::as_f64).unwrap_or(0.0).rem_euclid(360.0),
                     "stagingSpacing": a.get("stagingSpacing").and_then(Value::as_f64).unwrap_or(25.0).clamp(15.0, 100.0),
                     "convoySpacing": a.get("convoySpacing").and_then(Value::as_f64).unwrap_or(20.0).clamp(12.0, 100.0),
+                    // the admin's own notification to whoever arrives here, "" = none
+                    "message": message(a),
                 })
             })
             .collect(),
     )
 }
 
+/// The longest admin message, in characters (the game's notification has no room for more).
+pub const MESSAGE_MAX: usize = 200;
+
+/// A zone's / arrival point's message: one line (any run of spaces, line breaks and tabs = one space), at most MESSAGE_MAX.
+fn message(o: &Value) -> String {
+    let s = o.get("message").and_then(Value::as_str).unwrap_or("");
+    let one_line = s.split(|c: char| c.is_whitespace() || c.is_control()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
+    one_line.chars().take(MESSAGE_MAX).collect::<String>().trim_end().to_string()
+}
+
 fn num(o: &Value, key: &str, i: usize) -> f64 {
     o.get(key).and_then(|v| v.get(i)).and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(0.0).clamp(-100000.0, 100000.0)
+}
+
+#[cfg(test)]
+mod message_tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn messages_are_kept_and_missing_ones_are_empty() {
+        let v = json!([{"name":"a","message":"  Welcome!\n\tNo KOS \"here\" "},{"name":"b"},{"name":"c","message":5}]);
+        for out in [clean_zones(&v), clean_arrivals(&v)] {
+            assert_eq!(out[0]["message"], "Welcome! No KOS \"here\"");
+            assert_eq!(out[1]["message"], "");
+            assert_eq!(out[2]["message"], "");
+        }
+    }
+    #[test]
+    fn long_messages_are_cut_by_characters_not_bytes() {
+        let v = clean_zones(&json!([{"message": "ж".repeat(500)}]));
+        assert_eq!(v[0]["message"].as_str().unwrap().chars().count(), MESSAGE_MAX);
+    }
 }
 
 #[cfg(test)]

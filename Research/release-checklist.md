@@ -43,6 +43,9 @@ D6 (test servers back to CF, Dabs, VPP, PersistentBodies, DriveLink).
 - Crew of 2+: crewWaitSeconds timeout, a passenger arriving before the driver, passenger release.
 - Unconscious traveller; late hub answer; hub down mid-trip (car).
 - Starting server: road death on Livonia -> death screen -> respawn redirected to Chernarus fresh; in-game death on Livonia; death on Chernarus.
+- Terje skills / Expansion reputation (`DL_ModLink.c`): done in game 2026-12-21 on foot, both directions, arrival over an
+  old character, death on Livonia -> Chernarus; 2026-12-22 a car with its driver, final 0.5.2 build. Left: passengers
+  (needs a second player), a road death, Terje-StartScreen.
 - Long trip film (sent in parts); closed cans with / without an opener; road finds (gas station scene with convoy refill, well pump, food).
 - Boat: out of gas -> swim, drowning, swimmers ashore; boat arrival point on water.
 - Convoys with mixed cars + bikes; groups on foot; skip vote with 2+ players.
@@ -50,6 +53,6 @@ D6 (test servers back to CF, Dabs, VPP, PersistentBodies, DriveLink).
 
 ## 5. Nice to have for public testing
 
-- Localisation of player-facing texts (English only now, ~10 notification texts + film captions).
+- ~~Localisation~~ all 12 DayZ languages 2026-12-21 (Russian first, then cs/de/es/fr/it/pl/pt/ja/zhs/zht: `Lang/DL_Lang_*.c`, machine-translated, need native proofreading) (client setting in the travel guide; dictionaries in `Scripts/3_Game/DriveLink/Lang`, keys are the English text, `DL_Lang.c`). New player-facing English text needs a Russian line there too. Convoy tyre lines (DL_Journey.c ~1175) and " and "-joined name lists stay partly English.
 - A player-facing "where am I going" HUD line during the countdown (exists as a notification).
 - In-game admin command to see a player's trip (Players page covers it).

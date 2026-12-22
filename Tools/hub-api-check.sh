@@ -133,6 +133,19 @@ expect "died: next login on livonia" "$(post /api/arrive "$(req livonia ",\"stea
 has "died: redirected to the starting server" '"action":"redirect"'
 expect "died on the starting server" "$(post /api/died "$(req chernarus ",\"steamId\":\"76561190000000077\"")")" 200
 has "died at home: no home in the answer" '{"ok":true}'
+# ... with his other mods' progress, offered to the starting server until it took it
+MODS='[{"mod":"terje_skills","v":[{"k":"exp.ath","n":1234,"t":""}]}]'
+D=76561190000000078
+expect "death mods: died on livonia" "$(post /api/died "$(req livonia ",\"steamId\":\"$D\",\"mods\":$MODS")")" 200
+post /api/arrive "$(req livonia ",\"steamId\":\"$D\"")" >/dev/null; has "death mods: livonia redirects" '"action":"redirect"'
+for n in 1 2; do
+  post /api/arrive "$(req chernarus ",\"steamId\":\"$D\"")" >/dev/null; has "death mods: offered at home #$n" '"n":1234'
+done
+MT=$(sed -E 's/.*"modsToken":"([0-9a-f]+)".*/\1/' "$T/body")
+post /api/modsdone "$(req chernarus ",\"steamId\":\"$D\",\"token\":\"0\"")" >/dev/null
+post /api/arrive "$(req chernarus ",\"steamId\":\"$D\"")" >/dev/null; has "death mods: wrong token keeps them" '"n":1234'
+expect "death mods: done" "$(post /api/modsdone "$(req chernarus ",\"steamId\":\"$D\",\"token\":\"$MT\"")")" 200
+post /api/arrive "$(req chernarus ",\"steamId\":\"$D\"")" >/dev/null; has "death mods: not offered again" '{"action":"normal","ok":true}'
 expect "home: off" "$(apost /admin/api/settings '{"homeServer":""}')" 200
 
 # Travel rules + zone distance

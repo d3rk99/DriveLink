@@ -55,6 +55,7 @@ class DL_Snapshot
 		CaptureBleeding(p, d);
 		CaptureStomach(p, d);
 		CaptureItems(p, d);
+		DL_ModLinks.Capture(p, d.mods);
 		return d;
 	}
 

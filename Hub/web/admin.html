@@ -474,6 +474,12 @@ function renderLists() {
   };
 }
 
+// the admin's own notification (leaving zone / arrival point); the hub keeps one line of at most 200 characters
+function messageField(o, label) {
+  return `<label>${label} <span class="hint">(optional, up to 200 characters)</span></label><textarea id="fMsg" rows="3" maxlength="200" style="width:100%;box-sizing:border-box;resize:vertical" placeholder="Nothing extra">${esc(o.message || "")}</textarea>
+      <div class="hint">Shown in game as a notification, exactly as written (not translated). Needs the DriveLink mod version with admin messages on this server.</div>`;
+}
+
 function renderEdit() {
   const box = $("edit");
   if (!sel) { box.style.display = "none"; return; }
@@ -512,6 +518,7 @@ function renderEdit() {
       <label>Sends players to</label><select id="fTo">${otherServers().map(s => `<option value="${esc(s.id)}" ${s.id === z.to ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
       <label>Arrival point there</label><select id="fArr">${arrs.map(a => `<option ${a.name === z.arrival ? "selected" : ""}>${esc(a.name)}</option>`).join("")}${arrs.length ? "" : `<option value="">(that server has no arrival points yet)</option>`}</select>
       <label>Road film: the look on the way <span class="hint">(between this server's look and the target's)</span></label><select id="fVia">${["", "forest", "field", "desert", "snow"].map(b => `<option value="${b}" ${(z.viaBiome || "") === b ? "selected" : ""}>${b ? b[0].toUpperCase() + b.slice(1) : "Nothing in between"}</option>`).join("")}</select>
+      ${messageField(z, "Message to players who come into this zone")}
       <div style="margin-top:10px"><button class="danger" id="fDel">Delete zone</button></div>`;
     $("fName").oninput = e => { z.name = e.target.value; changed(); };
     $("fX").onchange = e => { z.center[0] = +e.target.value; changed(true); };
@@ -524,6 +531,7 @@ function renderEdit() {
     $("fKm").onchange = e => { z.distanceKm = Math.max(0, +e.target.value || 0); $("fCost").innerHTML = tripCost(z); changed(); };
     $("fTo").onchange = e => { z.to = e.target.value; const t = S.servers.find(s => s.id === z.to); z.arrival = t && t.layout.arrivals[0] ? t.layout.arrivals[0].name : ""; changed(true); renderEdit(); };
     $("fArr").onchange = e => { z.arrival = e.target.value; changed(); };
+    $("fMsg").oninput = e => { z.message = e.target.value; changed(); };
     $("fVia").onchange = e => { z.viaBiome = e.target.value; changed(); };
     $("fDel").onclick = () => { L1.zones.splice(sel.i, 1); sel = null; changed(true); };
   } else {
@@ -533,6 +541,7 @@ function renderEdit() {
       <label>Name (zones on other servers point here)</label><input id="fName" value="${esc(a.name)}">
       <div class="row"><div><label>x</label><input id="fX" type="number" step="0.1" value="${a.pos[0].toFixed(1)}"></div><div><label>z</label><input id="fZ" type="number" step="0.1" value="${a.pos[2].toFixed(1)}"></div></div>
       <label>Facing (degrees, 0 = north, 90 = east)</label><input id="fYaw" type="number" min="0" max="359" value="${Math.round(a.yaw)}">
+      ${messageField(a, "Message to players who arrive here")}
       <div class="hint" style="margin-top:6px">A car that comes along is built here facing the same way; the driver stands 3 m to its left. A convoy's cars line up behind it, with the configured convoy spacing (the boxes on the map). A car whose place is taken stands at the nearest free spot.</div>
       ${(() => { const c = spotCheck(a); if (!c || !c.places) return `<div class="hint">The server hasn't checked these places yet (it does after it starts and after every change here, within ~1 min).</div>`;
         return `<table style="margin-top:6px"><tr><th>Place</th><th>Car</th><th>Truck</th></tr>${c.places.map((p, k) => `<tr><td>${k === 0 ? "car spot" : "convoy car " + (k + 1)}</td><td class="${String(p.car).startsWith("free") ? "ok" : "badtxt"}">${esc(p.car)}</td><td class="${String(p.truck).startsWith("free") ? "ok" : "badtxt"}">${esc(p.truck)}</td></tr>`).join("")}</table>`; })()}
@@ -572,6 +581,7 @@ function renderEdit() {
     $("bYaw").onchange = e => { a.boatYaw = ((+e.target.value % 360) + 360) % 360; changed(true); };
     $("bPick").onclick = () => { setStatus("Click on the water where the boat should go"); map.once("click", ev => { setBoat(Math.round(ev.latlng.lng * 10) / 10, Math.round(ev.latlng.lat * 10) / 10); setStatus(""); }); };
     if ($("bClear")) $("bClear").onclick = () => setBoat(0, 0);
+    $("fMsg").oninput = e => { a.message = e.target.value; changed(); };
     $("fName").oninput = e => { renameArrival(a, e.target.value); changed(); };
     $("fX").onchange = e => { a.pos[0] = +e.target.value; changed(true); };
     $("fZ").onchange = e => { a.pos[2] = +e.target.value; changed(true); };

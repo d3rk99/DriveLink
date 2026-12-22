@@ -69,6 +69,15 @@ class DL_TokenReq
 	string reason;            // /api/fail only: why the character could not be built
 }
 
+// /api/died: his other mods' progress goes to the starting server with him (skills outlive the character)
+class DL_DiedReq
+{
+	string serverId;
+	string key;
+	string steamId;
+	ref array<ref DL_ModState> mods = new array<ref DL_ModState>;
+}
+
 class DL_ArriveResp
 {
 	bool ok;
@@ -82,6 +91,8 @@ class DL_ArriveResp
 	bool newPlayer;           // "redirect": his first login anywhere; new characters start on the starting server
 	ref DL_PlayerData payload; // NOT in the hub's JSON: filled from the /api/payload body by DL_Hub.ParsePayload
 	ref DL_ServerInfo target;
+	ref array<ref DL_ModState> mods; // "normal": he died on another server, this is what he had there (/api/modsdone)
+	string modsToken;
 }
 
 class DL_DepartReq
@@ -333,6 +344,15 @@ class DL_Hub
 		string err;
 		if (!JsonFileLoader<DL_TokenReq>.MakeData(q, json, err, false))
 			DL_Log.Info("token request json: " + err);
+		return json;
+	}
+
+	static string DiedJson(DL_DiedReq q)
+	{
+		string json;
+		string err;
+		if (!JsonFileLoader<DL_DiedReq>.MakeData(q, json, err, false))
+			DL_Log.Info("died json: " + err);
 		return json;
 	}
 

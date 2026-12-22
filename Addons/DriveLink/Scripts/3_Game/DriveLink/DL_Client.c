@@ -236,7 +236,7 @@ modded class DayZGame
 	{
 		if (m_DL_Notice == "")
 			return;
-		GetUIManager().ShowDialog(m_DL_NoticeCaption, m_DL_Notice, 4810, DBT_OK, DBB_OK, DMT_INFO, null);
+		GetUIManager().ShowDialog(DL_Lang.T(m_DL_NoticeCaption), DL_Lang.T(m_DL_Notice), 4810, DBT_OK, DBB_OK, DMT_INFO, null);
 		m_DL_Notice = "";
 	}
 

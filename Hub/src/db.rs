@@ -14,6 +14,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (7, "007_cars.sql", include_str!("../migrations/007_cars.sql")),
     (8, "008_car_map.sql", include_str!("../migrations/008_car_map.sql")),
     (9, "009_staging.sql", include_str!("../migrations/009_staging.sql")),
+    (10, "010_death_mods.sql", include_str!("../migrations/010_death_mods.sql")),
 ];
 
 pub fn open(path: &Path) -> Result<Connection, String> {

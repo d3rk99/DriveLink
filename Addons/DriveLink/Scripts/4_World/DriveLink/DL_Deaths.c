@@ -4,12 +4,21 @@
 class DL_Deaths
 {
 	protected static ref array<string> s_Queue;
+	protected static ref map<string, PlayerBase> s_Bodies;
 
 	static array<string> Queue()
 	{
 		if (!s_Queue)
 			s_Queue = new array<string>;
 		return s_Queue;
+	}
+
+	// who the queued deaths were: their mods' data is read a moment later, once every mod has taken its death penalty
+	static map<string, PlayerBase> Bodies()
+	{
+		if (!s_Bodies)
+			s_Bodies = new map<string, PlayerBase>;
+		return s_Bodies;
 	}
 }
 
@@ -19,6 +28,9 @@ modded class PlayerBase
 	{
 		super.EEKilled(killer);
 		if (g_Game.IsServer() && GetIdentity())
+		{
 			DL_Deaths.Queue().Insert(GetIdentity().GetPlainId());
+			DL_Deaths.Bodies().Set(GetIdentity().GetPlainId(), this);
+		}
 	}
 }

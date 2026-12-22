@@ -108,9 +108,9 @@ class DL_ShortMenu extends UIScriptedMenu
 		int flags = WidgetFlags.VISIBLE | WidgetFlags.EXACTPOS | WidgetFlags.EXACTSIZE | WidgetFlags.IGNOREPOINTER | WidgetFlags.VCENTER;
 		if (center)
 			flags |= WidgetFlags.CENTER;
-		TextWidget t = TextWidget.Cast(g_Game.GetWorkspace().CreateWidget(TextWidgetTypeID, x, y, w, h, flags, color, 3, parent));
+		TextWidget t = DL_Lang.NewText(parent, x, y, w, h, flags, color, 3);
 		if (t)
-			t.SetText(text);
+			t.SetText(DL_Lang.T(text));
 		return t;
 	}
 

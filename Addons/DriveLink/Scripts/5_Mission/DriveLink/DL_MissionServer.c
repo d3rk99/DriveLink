@@ -19,6 +19,16 @@ class DL_Pending
 	ref DL_ArriveResp resp;
 }
 
+// a player whose other mods' progress still has to be put on him (DL_ModLink.c)
+class DL_ModsWait
+{
+	PlayerBase player;
+	ref DL_PlayerData trip;    // built here from a trip (null = back from a death on another server)
+	ref array<ref DL_ModState> mods;
+	string token;              // death: tell the hub once it is done
+	int tries;
+}
+
 // M3: a car leaving with passengers. Their trips go first; the driver's (with the car) when all are answered.
 class DL_CrewTrip
 {
@@ -512,6 +522,8 @@ modded class MissionServer
 	static const int DL_GROUP_MAX = 8;
 	protected ref map<string, bool> m_DL_Leaving = new map<string, bool>;  // steamIds being sent away (zone check skips them)
 	protected ref map<string, bool> m_DL_MustLeaveZone = new map<string, bool>; // trip failed: no new countdown until he steps out
+	protected ref map<string, string> m_DL_ZoneTold = new map<string, string>;  // steam id -> the zone whose message he got (until he steps out)
+	protected ref map<string, string> m_DL_ArriveMsg = new map<string, string>; // arrived steam id -> the arrival point's message, shown once his screen is clear
 	// travel anyway (allowAnyway): refused leaders who were offered it, and who took it (steam id -> that zone)
 	protected ref map<string, ref DL_Zone> m_DL_AnywayOffer = new map<string, ref DL_Zone>;
 	protected ref map<string, ref DL_Zone> m_DL_Anyway = new map<string, ref DL_Zone>;
@@ -526,6 +538,7 @@ modded class MissionServer
 	protected ref map<PlayerBase, bool> m_DL_Doomed = new map<PlayerBase, bool>; // characters that live elsewhere now: delete + CharacterKill on logout
 	protected float m_DL_Tick;
 	protected ref DL_Snapshot m_DL_Snap = new DL_Snapshot();
+	protected ref map<string, ref DL_ModsWait> m_DL_ModsWait = new map<string, ref DL_ModsWait>;
 	protected string m_DL_BuildError;      // why the last DL_BuildArrival returned null
 	protected ref DL_Debug m_DL_Debug;     // debug.json, null when the file is not there
 	protected ref DL_CarSnapshot m_DL_CarSnap = new DL_CarSnapshot();
@@ -596,6 +609,9 @@ modded class MissionServer
 			JsonFileLoader<DL_Config>.SaveFile(DL_Const.CONFIG, m_DL_Cfg, err);
 		}
 		DL_CarLedger.Start(m_DL_Cfg.carEconomy, m_DL_Cfg.serverId);
+		DL_ModLinks.SetOff(DL_ModLinks.TERJE_SKILLS, m_DL_Cfg.noTerjeSkills);
+		DL_ModLinks.SetOff(DL_ModLinks.EXPANSION_REPUTATION, m_DL_Cfg.noExpansionReputation);
+		DL_Log.Info("travels with a player from other mods: " + DL_ModLinks.Names());
 		if (m_DL_Cfg.hubKey != "")
 			DL_SendHello();
 #ifdef DL_DEV
@@ -1153,6 +1169,7 @@ modded class MissionServer
 			if (built)
 			{
 				m_DL_Pending.Remove(identity.GetPlainId());
+				DL_HoldMods(identity.GetPlainId(), built, p.resp.payload, p.resp.payload.mods, "");
 				return built;
 			}
 			// vanilla needs a character here (a null one breaks the login), so he gets a normal one and is sent away
@@ -1187,6 +1204,8 @@ modded class MissionServer
 						m_DL_Pending.Remove(rp.param1.GetPlainId());
 						// vanilla's ClientNew path, so the new character gets the normal connect handling
 						InvokeOnConnect(built, rp.param1);
+						DL_HoldMods(rp.param1.GetPlainId(), built, p.resp.payload, p.resp.payload.mods, "");
+						DL_LandMods(rp.param1.GetPlainId());
 						SyncEvents.SendPlayerList();
 						ControlPersonalLight(built);
 						SyncGlobalLighting(built);
@@ -1198,6 +1217,54 @@ modded class MissionServer
 			}
 		}
 		super.OnEvent(eventTypeId, params);
+		if (eventTypeId == ClientNewEventTypeID)
+		{
+			// the other mods have set him up by now (InvokeOnConnect); before his first tick, or a mod takes the
+			// new body for a respawn
+			ClientNewEventParams np;
+			Class.CastTo(np, params);
+			if (np && np.param1)
+				DL_LandMods(np.param1.GetPlainId());
+		}
+	}
+
+	// ---------------- other mods' progress (DL_ModLink.c) ----------------
+
+	protected void DL_HoldMods(string sid, PlayerBase player, DL_PlayerData trip, array<ref DL_ModState> mods, string token)
+	{
+		DL_ModsWait w = new DL_ModsWait();
+		w.player = player;
+		w.trip = trip;
+		w.mods = mods;
+		w.token = token;
+		m_DL_ModsWait.Set(sid, w);
+	}
+
+	protected void DL_LandMods(string sid)
+	{
+		DL_ModsWait w = m_DL_ModsWait.Get(sid);
+		if (!w)
+			return;
+		if (!w.player)
+		{
+			m_DL_ModsWait.Remove(sid);
+			return;
+		}
+		if (w.trip)
+			DL_ModLinks.Arrived(w.player, w.trip);
+		w.trip = null;
+		int left = DL_ModLinks.Apply(sid, w.player, w.mods);
+		if (left > 0 && w.tries < 30)
+		{
+			w.tries++;
+			g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_LandMods, 1000, false, sid);
+			return;
+		}
+		m_DL_ModsWait.Remove(sid);
+		if (left > 0)
+			DL_Log.Warn("WARNING " + sid + ": " + left.ToString() + " mod(s) never got ready for his travelled progress, this server's own stays");
+		else if (w.token != "")
+			DL_Hub.Post(m_DL_Cfg.hubUrl, "/api/modsdone?serverId=" + m_DL_Cfg.serverId + "&key=" + m_DL_Cfg.hubKey, DL_Hub.TokenJson(DL_TokenRequest(sid, w.token)), new DL_ConfirmWaiter(sid, "mod progress"), "OnAnswer", "modsdone " + sid);
 	}
 
 	override void OnClientReadyEvent(PlayerIdentity identity, PlayerBase player)
@@ -1281,6 +1348,12 @@ modded class MissionServer
 			}
 			return;
 		}
+		if (player && p && p.resp && p.resp.mods && p.resp.mods.Count() > 0)
+		{
+			// he died on another server and starts over here
+			DL_HoldMods(sid, player, null, p.resp.mods, p.resp.modsToken);
+			g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_LandMods, 1000, false, sid);
+		}
 #ifdef DL_DEV
 		DL_SeatSpikeLater(sid); // debug.json only (dev builds)
 #endif
@@ -1305,6 +1378,7 @@ modded class MissionServer
 			m_DL_BuildError = "this server has no arrival points in config.json";
 			return null;
 		}
+		DL_HoldArrivalMessage(identity.GetPlainId(), ap); // on foot and waiting rooms alike
 		// M3 waiting room: a car crew (driver with the car, or passenger) whose snapshot says how many were in it.
 		// A passenger whose driver's car is already standing here (came late) takes the old path below.
 		bool roomCar = d.car != null && d.car.type != "";
@@ -1425,6 +1499,7 @@ modded class MissionServer
 		if (!car && d.carGroup == "")
 			protectedStorySeconds = DL_StoryScreen(sid, d.journey, filmSec);
 		DL_GuardReady(player,2000+protectedStorySeconds*1000);
+		g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_ArrivalMessage, 5000 + protectedStorySeconds * 1000, false, sid);
 		if(rideCar)DL_GuardObject(m_DL_GuardOf.Get(player),rideCar);
 		if (car)
 		{
@@ -1514,10 +1589,17 @@ modded class MissionServer
 			return;
 		foreach (string sid : q)
 		{
-			DL_TokenReq dr = DL_TokenRequest(sid, "");
-			DL_Hub.Post(m_DL_Cfg.hubUrl, "/api/died?serverId=" + m_DL_Cfg.serverId + "&key=" + m_DL_Cfg.hubKey, DL_Hub.TokenJson(dr), new DL_DiedWaiter(this, sid), "OnAnswer", "died " + sid);
+			DL_DiedReq dr = new DL_DiedReq();
+			dr.serverId = m_DL_Cfg.serverId;
+			dr.key = m_DL_Cfg.hubKey;
+			dr.steamId = sid;
+			PlayerBase body = DL_Deaths.Bodies().Get(sid);
+			if (body)
+				DL_ModLinks.Capture(body, dr.mods);
+			DL_Hub.Post(m_DL_Cfg.hubUrl, "/api/died?serverId=" + m_DL_Cfg.serverId + "&key=" + m_DL_Cfg.hubKey, DL_Hub.DiedJson(dr), new DL_DiedWaiter(this, sid), "OnAnswer", "died " + sid);
 		}
 		q.Clear();
+		DL_Deaths.Bodies().Clear();
 	}
 
 	void DL_OnDied(string sid, bool ok, string body)
@@ -1647,6 +1729,7 @@ modded class MissionServer
 			{
 				m_DL_StoryCut.Set(ss, true);
 				DL_SendWait(ss, DL_Const.WAIT_DONE, "", false, "");
+				g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_ArrivalMessage, 1500, false, ss);
 				PlayerBase pb = DL_FindPlayer(ss);
 				if (pb)
 					pb.DL_SetHidden(false);
@@ -2557,6 +2640,7 @@ modded class MissionServer
 			bool engine = car != null && m == group && car.CrewDriver() == pb;
 			DL_SendWait(m, DL_Const.WAIT_DONE, "", engine, "");
 			DL_GuardReady(pb);
+			g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_ArrivalMessage, 2500, false, m);
 			g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_SendWait, 1500, false, m, DL_Const.WAIT_DONE, "", engine, ""); // in case the first is lost
 			g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_EndProtection, m_DL_Cfg.arrivalProtectSeconds * 1000, false, pb);
 		}
@@ -2666,6 +2750,7 @@ modded class MissionServer
 			pb.DL_SetHidden(false);
 			DL_SendWait(m, DL_Const.WAIT_DONE, "", false, "");
 			DL_GuardReady(pb);
+			g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_ArrivalMessage, 2500, false, m);
 			g_Game.GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DL_EndProtection, m_DL_Cfg.arrivalProtectSeconds * 1000, false, pb);
 			NotificationSystem.SendNotificationToPlayerIdentityExtended(pb.GetIdentity(), 10, "DriveLink", "No car: " + why + ". You continue on foot.", "");
 		}
@@ -2799,11 +2884,13 @@ modded class MissionServer
 			DL_Party party = DL_PartyOf(sid);
 			if (!z || !pb.IsAlive())
 			{
+				m_DL_ZoneTold.Remove(sid);
 				m_DL_MustLeaveZone.Remove(sid);
 				m_DL_AnywayOffer.Remove(sid);
 				m_DL_Anyway.Remove(sid);
 				continue;                       // out of the zone: DL_TendParties drops him
 			}
+			DL_ZoneMessage(pb, sid, z);         // everyone, passengers too
 			// a failed trip doesn't retry by itself (test 2026-10-18: "Travel failed" every 5 s while standing in it)
 			if (m_DL_MustLeaveZone.Contains(sid))
 				continue;
@@ -2837,6 +2924,40 @@ modded class MissionServer
 			DL_JoinParty(pb, z, priceText, now, missing != "" && DL_RefusesShortTrips() && goesAnyway);
 		}
 		DL_TendParties(now);
+	}
+
+	// ---------------- the admin's own messages (hub Map page: leaving zones, arrival points) ----------------
+
+	// on screen for longer the longer the text: 8 to 20 s
+	protected void DL_AdminMessage(PlayerIdentity identity, string text)
+	{
+		if (identity && text != "")
+			NotificationSystem.SendNotificationToPlayerIdentityExtended(identity, Math.Clamp(text.Length() / 10, 8, 20), "DriveLink", text, "");
+	}
+
+	// once per visit to the zone
+	protected void DL_ZoneMessage(PlayerBase pb, string sid, DL_Zone z)
+	{
+		if (m_DL_ZoneTold.Contains(sid) && m_DL_ZoneTold.Get(sid) == z.name)
+			return;
+		m_DL_ZoneTold.Set(sid, z.name);
+		DL_AdminMessage(pb.GetIdentity(), z.message);
+	}
+
+	// kept until his black screen (film, story, waiting room) has lifted: DL_ArrivalMessage
+	protected void DL_HoldArrivalMessage(string sid, DL_ArrivalPoint ap)
+	{
+		m_DL_ArriveMsg.Set(sid, ap.message);
+	}
+
+	// whichever call comes first shows it (a skipped film lifts the screen early), the others find nothing
+	protected void DL_ArrivalMessage(string sid)
+	{
+		string text = m_DL_ArriveMsg.Get(sid);
+		m_DL_ArriveMsg.Remove(sid);
+		PlayerBase pb = DL_FindPlayer(sid);
+		if (pb && pb.IsAlive())
+			DL_AdminMessage(pb.GetIdentity(), text);
 	}
 
 	protected int DL_GroupMax()
@@ -4063,6 +4184,10 @@ modded class MissionServer
 			return;
 		if (GetHive())
 			GetHive().CharacterKill(pb);
+		// Out of vanilla's logout lists too: a deleted player left there made UpdateLogoutPlayers throw every tick until
+		// his logout time ran out (test 2026-12-21: 40000-67000 exceptions in the log per traveller).
+		m_LogoutPlayers.Remove(pb);
+		m_NewLogoutPlayers.Remove(pb);
 		pb.Delete();
 	}
 
@@ -4260,7 +4385,6 @@ modded class MissionServer
 		}
 		foreach (PlayerBase to : members)
 		{
-			DL_Countdown(to.GetIdentity(), 0, "", "");     // the old countdown text, if it was up
 			DL_SendFilmRpc(to.GetIdentity().GetPlainId(), json, DL_Const.RPC_TRAIL_READY);
 		}
 	}

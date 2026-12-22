@@ -90,7 +90,7 @@ class DL_ReadyMenu extends UIScriptedMenu
 		t.SetSize(w, h);
 		t.SetColor(color);
 		t.SetSort(5);
-		t.SetText(text);
+		t.SetText(DL_Lang.T(text));
 		return t;
 	}
 
@@ -137,9 +137,19 @@ class DL_ReadyMenu extends UIScriptedMenu
 			rows++;
 		if (t && t.needSpare)
 			rows++;
-		float ph = pad * 2 + rh * 1.5 + rh * 1.2 + rh * 1.0 + (rows + 1) * rh + rh * 0.6 + rh * 1.2 * m_Info.names.Count() + rh * 0.4 + rh * 1.8 + rh * 1.2;
+		// long lines wrap (translations run longer than the English): about two letters per text height
+		float tw = pw - pad * 2;
+		array<string> tripLines = new array<string>;
+		if (t)
+			tripLines = DL_TrailView.Wrap("Trip: " + t.price, Math.Floor(tw / (rh * 0.7 * 0.5)));
+		array<string> shortLines = new array<string>;
 		if (m_Info.short)
-			ph += rh * 2.2;
+			shortLines = DL_TrailView.Wrap("Not enough: " + m_Info.why, Math.Floor(tw / (rh * 0.7 * 0.5)));
+		array<string> noteLines = DL_TrailView.Wrap("Everyone has to be ready in time, or nobody goes. Not ready calls it off.", Math.Floor(tw / (rh * 0.6 * 0.5)));
+		float ph = pad * 2 + rh * 1.5 + rh * 1.2 + rh * 1.0 + (rows + 1) * rh + rh * 0.6 + rh * 1.2 * m_Info.names.Count() + rh * 0.4 + rh * 1.8 + rh * 1.2;
+		ph += Math.Max(0, tripLines.Count() - 1) * rh * 0.75 + Math.Max(0, noteLines.Count() - 1) * rh * 0.65;
+		if (m_Info.short)
+			ph += rh * 2.2 + Math.Max(0, shortLines.Count() - 1) * rh * 0.75;
 		ph += rh * 1.6;                        // the guide button
 		int myOdds = -1;
 		if (t && m_You >= 0 && m_You < people)
@@ -165,8 +175,12 @@ class DL_ReadyMenu extends UIScriptedMenu
 		Text(x, y, w * 0.75, rh * 1.1, "Travel to " + m_Info.to + "?", ARGB(255, 240, 225, 190));
 		m_Clock = Text(x + w * 0.75, y, w * 0.25, rh * 0.9, "", ARGB(255, 214, 170, 90), 2);
 		y += rh * 1.5;
-		if (t)
-			Text(x, y, w, rh * 0.7, "Trip: " + t.price, ARGB(255, 170, 170, 170));
+		foreach (int tl, string tripLine : tripLines)
+		{
+			if (tl > 0)
+				y += rh * 0.75;
+			Text(x, y, w, rh * 0.7, tripLine, ARGB(255, 170, 170, 170));
+		}
 		y += rh * 1.2;
 		// the hub's odds: mine, then each vehicle's
 		if (anyOdds)
@@ -225,8 +239,12 @@ class DL_ReadyMenu extends UIScriptedMenu
 		y += rh * 0.6;
 		if (m_Info.short)
 		{
-			Text(x, y, w, rh * 0.7, "Not enough: " + m_Info.why, ARGB(255, 240, 110, 100), 1);
-			y += rh * 1.0;
+			foreach (string shortLine : shortLines)
+			{
+				Text(x, y, w, rh * 0.7, shortLine, ARGB(255, 240, 110, 100), 1);
+				y += rh * 0.75;
+			}
+			y += rh * 0.25;
 			string go = "Ready anyway = the road decides.";
 			if (!m_Info.canGo)
 				go = "You can't travel like this.";
@@ -261,8 +279,12 @@ class DL_ReadyMenu extends UIScriptedMenu
 			m_NotReady = Button(x + w - bw, y, bw, rh * 1.6, "[N] Not ready", ARGB(255, 70, 76, 86));
 		}
 		y += rh * 1.8;
-		Text(x, y, w, rh * 0.6, "Everyone has to be ready in time, or nobody goes. Not ready calls it off.", ARGB(255, 150, 150, 150), 1);
-		y += rh * 1.0;
+		foreach (string noteLine : noteLines)
+		{
+			Text(x, y, w, rh * 0.6, noteLine, ARGB(255, 150, 150, 150), 1);
+			y += rh * 0.65;
+		}
+		y += rh * 0.35;
 		m_GuideButton = Button(x, y, w, rh * 1.4, "How does this work? What should I bring?", ARGB(255, 70, 62, 40));
 		UpdateClock();
 	}
@@ -286,7 +308,7 @@ class DL_ReadyMenu extends UIScriptedMenu
 	protected void UpdateClock()
 	{
 		if (m_Clock)
-			m_Clock.SetText(Math.Ceil(Math.Max(0, m_Left)).ToString() + " s");
+			m_Clock.SetText(DL_Lang.T(Math.Ceil(Math.Max(0, m_Left)).ToString() + " s"));
 	}
 
 	override void Update(float timeslice)

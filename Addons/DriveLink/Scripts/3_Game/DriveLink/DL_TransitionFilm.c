@@ -112,10 +112,10 @@ class DL_TransitionFilm
 		if (!m_Root)
 			return;
 		DL_FilmSpike.Image(m_Root, DL_FilmSpike.PLAIN, ARGB(255, 10, 12, 14), 0, 0, 0, sw, sh);
-		m_Status = TextWidget.Cast(ws.CreateWidget(TextWidgetTypeID, sw * 0.05, sh * 0.88, sw * 0.9, sh * 0.08, DL_FilmSpike.Flags(), ARGB(255, 240, 236, 226), 990000, m_Root));
+		m_Status = DL_Lang.NewText(m_Root, sw * 0.05, sh * 0.88, sw * 0.9, sh * 0.08, DL_FilmSpike.Flags(), ARGB(255, 240, 236, 226), 990000);
 		if (m_Status)
 		{
-			m_Status.SetText("Travelling to " + m_Target + " - connecting");
+			m_Status.SetText(DL_Lang.T("Travelling to " + m_Target + " - connecting"));
 			m_Status.SetTextProportion(0.035);
 		}
 		m_Player = new DL_FilmPlayer();
@@ -271,7 +271,7 @@ class DL_TransitionFilm
 				phase = "changing servers";
 			else if (m_ArrivalAge >= 0)
 				phase = "preparing arrival";
-			m_Status.SetText("Travelling to " + m_Target + " - " + phase);
+			m_Status.SetText(DL_Lang.T("Travelling to " + m_Target + " - " + phase));
 		}
 		m_LogAge += dt;
 		if (m_LogAge >= 5)

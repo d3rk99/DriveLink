@@ -356,23 +356,22 @@ modded class MissionGameplay
 			int statusH = h * 0.045;
 			int lineH = h * 0.034;
 			int top = h * 0.30;
-			m_DL_Title = TextWidget.Cast(ws.CreateWidget(TextWidgetTypeID, 0, top, w, titleH, flags | WidgetFlags.CENTER | WidgetFlags.VCENTER, ARGB(255, 200, 200, 200), 1, m_DL_WaitRoot));
+			m_DL_Title = DL_Lang.NewText(m_DL_WaitRoot, 0, top, w, titleH, flags | WidgetFlags.CENTER | WidgetFlags.VCENTER, ARGB(255, 200, 200, 200), 1);
 			if (m_DL_Title)
-				m_DL_Title.SetText("DriveLink");
-			m_DL_WaitText = TextWidget.Cast(ws.CreateWidget(TextWidgetTypeID, 0, top + titleH * 1.6, w, statusH, flags | WidgetFlags.CENTER | WidgetFlags.VCENTER, ARGB(255, 255, 255, 255), 1, m_DL_WaitRoot));
+				m_DL_Title.SetText(DL_Lang.T("DriveLink"));
+			m_DL_WaitText = DL_Lang.NewText(m_DL_WaitRoot, 0, top + titleH * 1.6, w, statusH, flags | WidgetFlags.CENTER | WidgetFlags.VCENTER, ARGB(255, 255, 255, 255), 1);
 			// the road's story (travel step 4): up to 10 lines under the status, wrapped by DL_StoryWrap
 			int storyTop = top + titleH * 1.6 + statusH * 1.8;
 			for (int i = 0; i < 10; i++)
 			{
-				TextWidget ln = TextWidget.Cast(ws.CreateWidget(TextWidgetTypeID, 0, storyTop + i * lineH * 1.25, w, lineH, flags | WidgetFlags.CENTER | WidgetFlags.VCENTER, ARGB(255, 230, 210, 170), 1, m_DL_WaitRoot));
+				TextWidget ln = DL_Lang.NewText(m_DL_WaitRoot, 0, storyTop + i * lineH * 1.25, w, lineH, flags | WidgetFlags.CENTER | WidgetFlags.VCENTER, ARGB(255, 230, 210, 170), 1);
 				if (ln)
 					m_DL_StoryLines.Insert(ln);
 			}
 			// a letter is about 0.55 x its height wide; keep a margin of a fifth of the screen
 			m_DL_LineChars = Math.Max(20, (w * 0.8) / (lineH * 0.75 * 0.55));
 		}
-		if (m_DL_WaitText)
-			m_DL_WaitText.SetText(msg);
+		DL_Lang.SetFitted(m_DL_WaitText, msg);
 		array<string> lines = DL_StoryWrap(m_DL_Story, m_DL_LineChars);
 		for (int k = 0; k < m_DL_StoryLines.Count(); k++)
 		{
@@ -397,9 +396,17 @@ modded class MissionGameplay
 		if (story == "")
 			return res;
 		array<string> parts = new array<string>;
-		story.Split("\n", parts);
+		string shown = DL_Lang.T(story);             // cut the story as shown, in the player's language
+		maxChars = DL_Lang.LineChars(maxChars);
+		shown.Split("\n", parts);
+		bool cjk = DL_Lang.IsCjk(DL_Lang.Current());
 		foreach (string part : parts)
 		{
+			if (cjk)
+			{
+				res.InsertAll(DL_Lang.CutCjk(part, maxChars));
+				continue;
+			}
 			array<string> words = new array<string>;
 			part.Split(" ", words);
 			string cur = "";
@@ -407,7 +414,7 @@ modded class MissionGameplay
 			{
 				if (cur == "")
 					cur = word;
-				else if (cur.Length() + 1 + word.Length() <= maxChars)
+				else if (cur.LengthUtf8() + 1 + word.LengthUtf8() <= maxChars)
 					cur += " " + word;
 				else
 				{

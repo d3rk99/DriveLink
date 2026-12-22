@@ -18,7 +18,7 @@ class CfgMods
 		dir = "DriveLink";
 		name = "DriveLink";
 		author = "Derk";
-		version = "0.5";
+		version = "0.5.2";
 		type = "mod";
 		dependencies[] = {"Game", "World", "Mission"};
 		class defs
